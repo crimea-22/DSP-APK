@@ -30,14 +30,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#131618">
+<meta name="theme-color" content="#06090f">
+<meta name="application-name" content="DSP">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="DSP">
 <script id="pwa-bootstrap">
-/* Inline PWA bootstrap — the web-app manifest and icons are generated at runtime,
-   so the whole app stays one file (no manifest.json / icons / service worker). */
+/* PWA bootstrap — over http(s) it links the real manifest.webmanifest + icons (service worker registered in #pwa-runtime);
+   opened from disk (file://) it falls back to a runtime-generated manifest so the single file still works. */
 (function(){
   function icon(size, maskable){
     var c=document.createElement('canvas');c.width=c.height=size;var x=c.getContext('2d'),S=size;
@@ -54,6 +56,10 @@
     return c.toDataURL('image/png');
   }
   try{
+    if(/^https?:$/.test(location.protocol)){   // served over http(s): real manifest + service worker (installable, offline)
+      var h=function(rel,href,type){var l=document.createElement('link');l.rel=rel;l.href=href;if(type)l.type=type;document.head.appendChild(l)};
+      h('manifest','manifest.webmanifest');h('icon','icons/icon-192.png','image/png');return;
+    }
     var i192=icon(192),i512=icon(512),im=icon(512,true),base=location.href.split('#')[0].split('?')[0];
     var add=function(rel,href,extra){var l=document.createElement('link');l.rel=rel;l.href=href;if(extra)l.type=extra;document.head.appendChild(l)};
     add('icon',i192,'image/png');add('apple-touch-icon',i192);
@@ -1501,6 +1507,7 @@ body.guest .tile[data-a="acct"]{display:none}
 body:not(.guest) .t-in,body.guest .t-out{display:none}
 </style>
 <style id="premium-ui">
+/*PREMIUM*/
 /* ═══════════════════════════════════════════════════════════════════
    PREMIUM UI LAYER — "Obsidian Aurora"  (loaded last; overrides tokens + components)
    ═══════════════════════════════════════════════════════════════════ */
@@ -1637,6 +1644,27 @@ input,select{font-family:var(--sans)}
 .login-credit a{color:#8fe3ff;text-decoration:none}
 @media (max-width:900px){.tbtn{min-height:84px}.tbtn-pay{font-size:22px}.credit{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){.tbtn,.tbtn::after,.edge-bar-fill{transition:none!important;animation:none!important}}
+/* ── Auto-trade supervisor, PWA chrome ── */
+.at-why{margin-top:5px;font-size:10px;line-height:1.4;color:var(--amber);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#atHost{flex:none;max-height:60%;overflow:auto;padding:6px 6px 0}
+.at-card{border:1px solid var(--border2);border-radius:14px;background:var(--surface2);padding:10px;font-size:11px}
+.at-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.at-pill{font-size:9px;font-weight:800;letter-spacing:1px;padding:3px 8px;border-radius:99px;border:1px solid var(--border2);color:var(--muted)}
+.at-pill.on{color:var(--green);border-color:var(--green);background:var(--green-dim)}
+.at-row{display:flex;justify-content:space-between;gap:8px;padding:2px 0;color:var(--muted)}
+.at-row b{color:var(--text);font-weight:600;text-align:right;font-family:var(--mono);font-size:10.5px}
+.at-set{margin-top:7px}.at-set summary{cursor:pointer;color:var(--muted);font-size:10.5px}
+.at-cfg{display:grid;gap:6px;margin-top:6px}.at-cfg label{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted)}
+.at-cfg input[type=number]{width:62px;background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:8px;padding:4px 6px}
+.at-log{max-height:150px;overflow:auto;margin-top:6px;font-family:var(--mono);font-size:10px;display:grid;gap:2px}
+.at-l{color:var(--muted);line-height:1.35}.at-l i{font-style:normal;color:var(--dim);margin-right:6px}
+.at-l.ok{color:var(--green)}.at-l.bad{color:var(--red)}.at-l.warn{color:var(--amber)}.at-l.fire{color:var(--cyan)}
+.pwa-install{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:10px;border:1px solid var(--accent);background:rgba(139,123,255,.14);color:var(--text);font:600 11px var(--sans);cursor:pointer}
+.pwa-install[hidden]{display:none}
+.upd-bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:var(--surface2);border:1px solid var(--accent);box-shadow:0 14px 34px -10px rgba(0,0,0,.7);font:600 12px var(--sans);color:var(--text)}
+.upd-bar button{border:0;border-radius:9px;padding:6px 10px;font:700 11px var(--sans);cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#05070d}
+.upd-bar button#updLater{background:transparent;color:var(--muted);padding:6px}
+.is-pwa .credit{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -1882,6 +1910,7 @@ input,select{font-family:var(--sans)}
           <div class="auto-status" id="riskStatus" style="margin-top:4px;font-size:10px;">
             <span style="color:var(--muted)">Session risk monitor active</span>
           </div>
+          <div class="at-why" id="atWhy"></div>
         </div>
       </div>
 
@@ -2002,6 +2031,7 @@ input,select{font-family:var(--sans)}
         <button class="rtab" data-tab="backtest">Backtest</button>
       </div>
       <div id="llHost" style="display:none"></div>
+      <div id="atHost" style="display:none"></div>
       <div class="right-content" id="rightContent"></div>
     </div>
 
@@ -6220,6 +6250,62 @@ function renderMarketList(cat, filter = '') {
 //    limiter with priority for buy/sell and de-duplication of queued quotes
 //  • proposal streams were "forgotten" with the wrong id and leaked → forget_all:'proposal' (see requestLiveProposal)
 //  • reconnect left proposals / contracts / list prices un-subscribed → restoreSession() re-establishes everything
+// ═══════════════════════════════════════════════════════════
+// BACKGROUND CLOCK + KEEP-ALIVE
+// Browsers throttle setTimeout/setInterval in hidden tabs (to once a second, then once a MINUTE after ~5 min), which silently
+// starves heartbeats, reconnect back-off and trade monitoring. Timers that live in a dedicated Worker are not throttled,
+// so every critical timer in the connection manager and the auto-trader runs through BG. Falls back to native timers.
+// ═══════════════════════════════════════════════════════════
+const BG = (function () {
+  let worker = null, seq = 0, ok = false;
+  const timers = new Map();
+  try {
+    const src = "const T=new Map();onmessage=e=>{const m=e.data;if(m.c==='s'){const f=()=>postMessage(m.id);" +
+      "T.set(m.id,m.r?setInterval(f,m.ms):setTimeout(()=>{T.delete(m.id);f()},m.ms))}" +
+      "else if(m.c==='x'){const h=T.get(m.id);if(h!=null){clearInterval(h);clearTimeout(h);T.delete(m.id)}}};";
+    worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    worker.onmessage = e => {
+      const t = timers.get(e.data); if (!t) return;
+      if (!t.r) timers.delete(e.data);
+      try { t.fn(); } catch (err) { console.error('[bg]', err); }
+    };
+    worker.onerror = () => { if (!ok) return; ok = false; try { worker.terminate(); } catch (e) {}
+      timers.forEach((t, id) => { if (t.native) return; t.native = true; t.h = t.r ? setInterval(t.fn, t.ms) : setTimeout(() => { timers.delete(id); t.fn(); }, t.ms); }); };
+    ok = true;
+  } catch (e) { worker = null; ok = false; }
+  function add(fn, ms, r) {
+    const id = ++seq;
+    if (ok) { timers.set(id, { fn, r, ms }); worker.postMessage({ c: 's', id, ms, r }); }
+    else timers.set(id, { fn, r, ms, native: true, h: r ? setInterval(fn, ms) : setTimeout(() => { timers.delete(id); fn(); }, ms) });
+    return id;
+  }
+  function clear(id) {
+    if (id == null) return; const t = timers.get(id); if (!t) return; timers.delete(id);
+    if (t.native) { clearInterval(t.h); clearTimeout(t.h); } else if (worker) worker.postMessage({ c: 'x', id });
+  }
+  return { interval: (fn, ms) => add(fn, ms, true), timeout: (fn, ms) => add(fn, ms, false), clear, workerOk: () => ok };
+})();
+
+const KeepAlive = (function () {
+  let want = false, held = false, rel = null, wake = null;
+  function lock() {
+    if (held || !navigator.locks) return; held = true;
+    navigator.locks.request('dsp-keepalive', { mode: 'shared' }, () => new Promise(r => { rel = r; if (!want) r(); }))
+      .then(() => { held = false; rel = null; }).catch(() => { held = false; rel = null; });
+  }
+  async function takeWake() {
+    if (!want || wake || document.hidden || !navigator.wakeLock) return;
+    try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) { wake = null; }
+  }
+  function set(on) {
+    on = !!on; if (on === want) return; want = on;
+    if (on) { lock(); takeWake(); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
+    else { if (rel) rel(); if (wake) { try { wake.release(); } catch (e) {} wake = null; } }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && want) takeWake(); });
+  return { set, active: () => want, status: () => ({ on: want, lock: !!navigator.locks, wake: !!navigator.wakeLock, worker: BG.workerOk(), wakeHeld: !!wake }) };
+})();
+
 const DERIV_API_BASE = 'https://api.derivws.com';
 const PUBLIC_WS_URL  = 'wss://api.derivws.com/trading/v1/options/ws/public';
 let derivAppId = '';
@@ -6229,7 +6315,7 @@ class DerivApiError extends Error {
   constructor(msg, status, code) { super(msg); this.status = status || 0; this.code = code || ''; }
 }
 async function derivRest(path, method, pat, appId, timeoutMs) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs || 9000);
+  const ctl = new AbortController(), timer = BG.timeout(() => ctl.abort(), timeoutMs || 9000);
   try {
     const r = await fetch(DERIV_API_BASE + path, {
       method, signal: ctl.signal,
@@ -6245,7 +6331,7 @@ async function derivRest(path, method, pat, appId, timeoutMs) {
     if (e instanceof DerivApiError) throw e;
     if (e && e.name === 'AbortError') throw new DerivApiError('request timed out', 0, 'timeout');
     throw new DerivApiError((e && e.message) || 'network error', 0, 'network');
-  } finally { clearTimeout(timer); }
+  } finally { BG.clear(timer); }
 }
 async function withRetry(fn, tries) {          // retry only transient failures (network / timeout / 5xx / 429)
   let last;
@@ -6254,7 +6340,7 @@ async function withRetry(fn, tries) {          // retry only transient failures 
       last = e;
       const transient = !e.status || e.status >= 500 || e.status === 429;
       if (!transient || i === (tries || 2) - 1) throw e;
-      await new Promise(r => setTimeout(r, 350 * (i + 1)));
+      await new Promise(r => BG.timeout(r, 350 * (i + 1)));
     }
   }
   throw last;
@@ -6313,6 +6399,12 @@ const Conn = (function () {
     if (s && s.readyState === 1) { try { s.send(JSON.stringify(o)); return true; } catch (e) { return false; } }
     return false;
   }
+  // Orders: bypass the queue, and tell the caller truthfully whether the bytes actually left (send() can't — it returns an id either way)
+  function sendBuy(obj) {
+    if (obj.req_id == null) obj.req_id = reqId++;
+    const b = bucketOf(obj); if (b) st.stamps[b].push(Date.now());
+    return rawSend(obj) ? obj.req_id : 0;
+  }
   function send(obj, opt) {
     opt = opt || {};
     if (obj.req_id == null) obj.req_id = reqId++;
@@ -6330,7 +6422,7 @@ const Conn = (function () {
     const key = opt.key || null;                            // coalesce: only the newest request per key is worth sending
     if (key) st.queue = st.queue.filter(q => q.key !== key);
     st.queue.push({ obj, b, key });
-    if (!st.drainTimer) st.drainTimer = setInterval(drain, 250);
+    if (!st.drainTimer) st.drainTimer = BG.interval(drain, 250);
     return obj.req_id;
   }
   function drain() {
@@ -6342,7 +6434,7 @@ const Conn = (function () {
         st.stamps[q.b].push(now); rawSend(q.obj);
       }
     }
-    if (!st.queue.length) { clearInterval(st.drainTimer); st.drainTimer = null; }
+    if (!st.queue.length) { BG.clear(st.drainTimer); st.drainTimer = null; }
   }
   function noteRateLimit(msgType) {
     const b = bucketOf({ [msgType || 'x']: 1 }) || 'gen';
@@ -6354,10 +6446,10 @@ const Conn = (function () {
     return new Promise((res, rej) => {
       let s;
       try { s = new WebSocket(url); } catch (e) { return rej(new DerivApiError('Invalid WebSocket URL.', 0, 'url')); }
-      const t = setTimeout(() => { try { s.onopen = s.onerror = s.onclose = null; s.close(); } catch (e) {} rej(new DerivApiError('Connection timed out.', 0, 'timeout')); }, ms || 10000);
-      s.onopen = () => { clearTimeout(t); s.onerror = s.onclose = null; res(s); };
-      s.onerror = () => { clearTimeout(t); try { s.close(); } catch (e) {} rej(new DerivApiError('WebSocket connection failed.', 0, 'ws')); };
-      s.onclose = ev => { clearTimeout(t); rej(new DerivApiError(`Connection closed (${ev.code}).`, 0, 'closed')); };
+      const t = BG.timeout(() => { try { s.onopen = s.onerror = s.onclose = null; s.close(); } catch (e) {} rej(new DerivApiError('Connection timed out.', 0, 'timeout')); }, ms || 10000);
+      s.onopen = () => { BG.clear(t); s.onerror = s.onclose = null; res(s); };
+      s.onerror = () => { BG.clear(t); try { s.close(); } catch (e) {} rej(new DerivApiError('WebSocket connection failed.', 0, 'ws')); };
+      s.onclose = ev => { BG.clear(t); rej(new DerivApiError(`Connection closed (${ev.code}).`, 0, 'closed')); };
     });
   }
   function detach(s) { if (!s) return; s.onmessage = s.onclose = s.onerror = s.onopen = null; try { s.close(1000); } catch (e) {} }
@@ -6377,15 +6469,15 @@ const Conn = (function () {
     st.lastRx = Date.now(); st.tries = 0; st.queue = []; st.lastPingAt = Date.now() - 6500;
     setState('open'); startHeartbeat();
   }
-  function startHeartbeat() { stopHeartbeat(); st.hb = setInterval(tick, 1000); }
-  function stopHeartbeat() { clearInterval(st.hb); st.hb = null; }
+  function startHeartbeat() { stopHeartbeat(); st.hb = BG.interval(tick, 1000); }
+  function stopHeartbeat() { BG.clear(st.hb); st.hb = null; }
   function tick() {
     const s = st.sock, now = Date.now();
     if (!s) return;
     if (s.readyState !== 1) { forceReconnect('socket not open'); return; }
     if (now - st.lastPingAt >= 8000) { st.lastPingAt = now; st.pingSentAt = now; rawSend({ ping: 1 }); }
     if (now - st.lastTimeSync > 300000 && st.mode) { st.lastTimeSync = now; rawSend({ time: 1 }); }
-    const idle = now - st.lastRx, limit = document.hidden ? 70000 : 18000;
+    const idle = now - st.lastRx, limit = document.hidden ? (BG.workerOk() ? 25000 : 70000) : 18000;
     if (idle > limit) { forceReconnect('no data for ' + Math.round(idle / 1000) + 's'); return; }
     if (idle > 9000 && st.state === 'open') setState('stale');
     if (s.bufferedAmount > 0) { if (!st.bufSince) st.bufSince = now; else if (now - st.bufSince > 6000) { forceReconnect('send buffer stuck'); return; } } else st.bufSince = 0;
@@ -6399,14 +6491,14 @@ const Conn = (function () {
   }
   function scheduleReconnect(reason, fast) {
     if (!st.wanted) return;
-    clearTimeout(st.rcTimer);
+    BG.clear(st.rcTimer);
     const n = st.tries++;
     let d = (fast && n === 0) ? 120 : Math.min(15000, 450 * Math.pow(2, n - (fast ? 1 : 0)));
     d *= 0.8 + Math.random() * 0.4;
     if (st.penaltyUntil > Date.now()) d = Math.max(d, st.penaltyUntil - Date.now());
     setState(navigator.onLine === false ? 'offline' : 'reconnecting');
     console.info('[conn] reconnect in', Math.round(d), 'ms —', reason);
-    st.rcTimer = setTimeout(reconnectNow, d);
+    st.rcTimer = BG.timeout(reconnectNow, d);
   }
   async function reconnectNow() {
     if (!st.wanted || st.connecting) return;
@@ -6433,10 +6525,10 @@ const Conn = (function () {
   function probe(why) {                                       // tab woke up / network came back: verify the link NOW
     if (!st.wanted) return;
     const s = st.sock;
-    if (!s || s.readyState !== 1) { if (!st.connecting) { clearTimeout(st.rcTimer); st.tries = 0; scheduleReconnect(why, true); } return; }
+    if (!s || s.readyState !== 1) { if (!st.connecting) { BG.clear(st.rcTimer); st.tries = 0; scheduleReconnect(why, true); } return; }
     st.pingSentAt = Date.now(); rawSend({ ping: 1 });
     const before = st.lastRx;
-    setTimeout(() => { if (st.sock === s && st.lastRx <= before) forceReconnect(why + ': no pong'); }, 3500);
+    BG.timeout(() => { if (st.sock === s && st.lastRx <= before) forceReconnect(why + ': no pong'); }, 3500);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) probe('tab visible'); });
   addEventListener('online', () => { st.penaltyUntil = 0; probe('network back'); });
@@ -6445,7 +6537,7 @@ const Conn = (function () {
 
   /* ── public API ── */
   async function openGuest() {
-    st.wanted = true; st.mode = 'guest'; clearTimeout(st.rcTimer); setState('connecting');
+    st.wanted = true; st.mode = 'guest'; BG.clear(st.rcTimer); setState('connecting');
     if (st.connecting) return;
     st.connecting = true;
     try {
@@ -6456,11 +6548,11 @@ const Conn = (function () {
     finally { st.connecting = false; }
   }
   async function adopt(url, mode) {                           // swap in a fresh socket; the old one is only closed once the new one is up
-    st.wanted = true; clearTimeout(st.rcTimer);
+    st.wanted = true; BG.clear(st.rcTimer);
     const sock = await openSocket(url, 10000);
     activate(sock, mode);
   }
-  function stop() { st.wanted = false; clearTimeout(st.rcTimer); stopHeartbeat(); const s = st.sock; st.sock = null; ws = null; st.queue = []; detach(s); setState('idle'); }
+  function stop() { st.wanted = false; BG.clear(st.rcTimer); stopHeartbeat(); const s = st.sock; st.sock = null; ws = null; st.queue = []; detach(s); setState('idle'); }
   function syncTime() { st.lastTimeSync = Date.now(); rawSend({ time: 1 }); }
   function onTime(sec) { if (isFinite(sec)) st.offsetMs = sec * 1000 + (st.rtt || 0) / 2 - Date.now(); }
   function authProblem(text) {                                // an auth-ish error on a live auth socket: re-handshake once in a while
@@ -6468,7 +6560,7 @@ const Conn = (function () {
     st.lastAuthWarn = Date.now(); forceReconnect('auth: ' + text);
   }
   return {
-    send, openGuest, adopt, stop, probe, syncTime, onTime, noteRateLimit, authProblem,
+    send, sendBuy, openGuest, adopt, stop, probe, syncTime, onTime, noteRateLimit, authProblem,
     reconnect: forceReconnect, paint,
     mode: () => st.mode, state: () => st.state, rtt: () => st.rtt,
     serverNow: () => Date.now() + st.offsetMs,
@@ -6566,7 +6658,7 @@ function restoreSession(isReconnect) {
   if (!window.__appInited) { initApp(); }
   else { subscribeToMarket(selectedMarket.symbol, !!isReconnect); }
   subscribeTickerTapeBackground();
-  if (!window.__guest) { send({ balance: 1, subscribe: 1 }); reconcileContracts(isReconnect); }
+  if (!window.__guest) { send({ balance: 1, subscribe: 1 }); reconcileContracts(isReconnect); send({ portfolio: 1 }); }   // portfolio → adopt anything open on the account (other device / before reload)
   if (tradeType === 'hl') requestContractsFor(selectedMarket.symbol, true);
   requestLiveProposal(80);
   Conn.syncTime();
@@ -6579,20 +6671,41 @@ function reconcileContracts(isReconnect) {
   // If a buy was in flight when the link died we cannot know whether it executed — ask the server instead of guessing.
   if (isReconnect && (buyInFlight || pendingBuyMeta)) send({ portfolio: 1 });
 }
+// An order placed on another device, or while this tab was disconnected/reloaded, must still show up and be monitored.
+function adoptContract(c) {
+  const id = String(c.contract_id); if (openContracts[id] || c.is_sold) return false;
+  const ct = String(c.contract_type || '').toUpperCase(), sc = String(c.shortcode || '');
+  const m = sc.match(/_S(-?\d+)P_/), hlByBarrier = m && m[1] !== '0';
+  const type = ct === 'HIGHER' || (ct === 'CALL' && hlByBarrier) ? 'higher' : ct === 'LOWER' || (ct === 'PUT' && hlByBarrier) ? 'lower' : ct === 'CALL' ? 'rise' : ct === 'PUT' ? 'fall' : null;
+  if (!type) return false;
+  openContracts[id] = { id, market: c.symbol || c.underlying || '', symbol: c.symbol || c.underlying || '', type, stake: +c.buy_price || 0, payout: +c.payout || 0,
+    startTime: +c.date_start || 0, expiryT: +c.expiry_time || undefined, durType: '', durVal: '', barrierStr: null, elapsed: 0, pnl: 0, entrySnap: null,
+    openedAt: (+c.date_start || 0) * 1000 || Date.now(), adopted: true, lastUpd: Date.now() };
+  send({ proposal_open_contract: 1, contract_id: +id, subscribe: 1 });
+  return true;
+}
 function handlePortfolio(p) {
-  if (!pendingBuyMeta || !pendingBuyMeta.sentAt) return;
   const list = (p && p.contracts) || [];
-  const known = new Set(Object.keys(openContracts).concat(tradeHistory.map(t => String(t.id))));
-  const cand = list.filter(c => !known.has(String(c.contract_id)) && (+c.date_start || 0) * 1000 >= pendingBuyMeta.sentAt - 10000)
-                   .sort((a, b) => (+b.date_start || 0) - (+a.date_start || 0));
-  if (!cand.length) {
-    buyInFlight = false; clearTimeout(window._buyLockTimeout); pendingBuyMeta = null; setBuyBusy(false);
-    showToast('Last order was not executed — you can trade again', 'warn'); return;
+  const known = () => new Set(Object.keys(openContracts).concat(tradeHistory.map(t => String(t.id))));
+  let recovered = null;
+  if (pendingBuyMeta && pendingBuyMeta.sentAt) {
+    const k = known();
+    const cand = list.filter(c => !k.has(String(c.contract_id)) && (+c.date_start || 0) * 1000 >= pendingBuyMeta.sentAt - 10000)
+                     .sort((a, b) => (+b.date_start || 0) - (+a.date_start || 0));
+    if (!cand.length) {
+      const wasAuto = !!pendingBuyMeta.auto;
+      buyInFlight = false; BG.clear(window._buyLockTimeout); pendingBuyMeta = null; setBuyBusy(false);
+      showToast('Last order was not executed — you can trade again', 'warn');
+      if (wasAuto) AT.onBuyFail('no confirmation and no contract found on the account');
+    } else {
+      recovered = cand[0];
+      showToast('Recovered an order placed during the disconnect', 'info');
+      handleBuyResponse({ buy: { contract_id: recovered.contract_id, buy_price: recovered.buy_price, payout: recovered.payout, start_time: recovered.date_start } });
+      send({ proposal_open_contract: 1, contract_id: +recovered.contract_id, subscribe: 1 });
+    }
   }
-  const c = cand[0];
-  showToast('Recovered an order placed during the disconnect', 'info');
-  handleBuyResponse({ buy: { contract_id: c.contract_id, buy_price: c.buy_price, payout: c.payout, start_time: c.date_start } });
-  send({ proposal_open_contract: 1, contract_id: +c.contract_id, subscribe: 1 });
+  let n = 0; list.forEach(c => { if (recovered && String(c.contract_id) === String(recovered.contract_id)) return; if (adoptContract(c)) n++; });
+  if (n) { showToast('Synced ' + n + ' open position' + (n > 1 ? 's' : '') + ' from your account', 'info'); renderRightPanel(); AT.syncKeepAlive(); }
 }
 
 // ─── account switch: bring the new socket up first, only then drop the old one ──
@@ -6635,10 +6748,10 @@ function onApiError(msg) {
   }
   if (t === 'forget' || t === 'forget_all' || t === 'ping' || t === 'time') return;
   if (t === 'buy') {
-    buyInFlight = false; clearTimeout(window._buyLockTimeout); setBuyBusy(false);
+    buyInFlight = false; BG.clear(window._buyLockTimeout); setBuyBusy(false);
     if (typeof retryBuyAfterError === 'function' && retryBuyAfterError(er)) return;
-    pendingBuyMeta = null;
-    showToast('Trade failed: ' + text, 'warn'); return;
+    const wasAuto = !!(pendingBuyMeta && pendingBuyMeta.auto); pendingBuyMeta = null;
+    showToast('Trade failed: ' + text, 'warn'); if (wasAuto) AT.onBuyFail(text); return;
   }
   if (t === 'proposal') { handleProposalError(msg); return; }
   if (t === 'contracts_for') { handleContractsForError(msg); return; }
@@ -7901,6 +8014,8 @@ function riskCheck() {
 }
 
 function pauseRisk(reason) {
+  risk.resumeAuto = /consec/i.test(String(reason)) && !!autoTradeEnabled;   // only the consecutive-loss cooldown hands control back by itself
+  try { AT.log('Auto-trade paused — ' + reason, 'warn'); AT.why('paused — ' + reason); } catch (e) {}
   risk.paused = true;
   risk.pausedUntil = Date.now() + risk.lossCooldownMin * 60000;
   autoTradeEnabled = false; autoTradeArmed = false; autoArmedDir = null; autoArmedSignal = null;
@@ -9593,6 +9708,224 @@ function isPerfectCandle(cd) {
 }
 
 // ═══════════════════════════════════════════════════════════
+// AUTO-TRADE SUPERVISOR  (AT)
+// One choke-point every automated order must pass through (classic engine AND Lloyds AI):
+//   gate()  → every user-defined condition is re-checked at the moment of firing; a failed check = NO trade, with the reason shown
+//   fire()  → sends exactly one order, remembers which signal it belonged to (no duplicates), tracks it open → settled / failed
+// It also owns: diagnostics log, failure circuit-breaker, state persistence (refresh / browser restart),
+// open-trade watchdog (stuck contracts), background keep-alive and OS notifications.
+// ═══════════════════════════════════════════════════════════
+const AT = (function () {
+  const CFG_KEY = 'at_cfg_v1', ST_KEY = 'at_state_v1';
+  const cfg = { maxOpen: 1, minGapSec: 3, maxFails: 3, maxTickAgeSec: 8, resume: true, notify: true };
+  const S = { fired: 0, accepted: 0, rejected: 0, won: 0, lost: 0, consecFails: 0, lastFireAt: 0, lastKey: null, why: '', log: [], wasOn: false };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
+  let ready = false;                         // persisted state is only overwritten once a restore has been attempted (a refresh must never erase what it is about to restore)
+  const day = () => new Date().toDateString();
+  const el = id => document.getElementById(id);
+
+  // ── diagnostics ──
+  function log(msg, kind) {
+    S.log.unshift({ t: Date.now(), msg, kind: kind || 'info' }); if (S.log.length > 60) S.log.pop();
+    try { console.info('[auto]', msg); } catch (e) {}
+    if (typeof window.__atEvent === 'function') { try { window.__atEvent({ t: Date.now(), msg, kind: kind || 'info' }); } catch (e) {} }
+    renderPanel();
+  }
+  function why(text) {
+    if (S.why === text) return; S.why = text;
+    const w = el('atWhy'); if (w) { w.textContent = text ? 'ⓘ ' + text : ''; w.title = text || ''; }
+    renderPanel();
+  }
+
+  // ── the gate: nothing is sent unless EVERY condition holds right now ──
+  function gate(dir, src, key) {
+    if (window.__guest) return 'not logged in';
+    if (!autoTradeEnabled) return 'auto-trade is off';
+    if (typeof Conn === 'undefined' || Conn.mode() !== 'auth' || !Conn.isOpen()) return 'not connected to Deriv (reconnecting)';
+    if (tradeType !== 'hl' && tradeType !== 'rf') return 'unsupported contract type';
+    if (!selectedMarket) return 'no market selected';
+    if (buyInFlight || pendingBuyMeta) return 'previous order still being confirmed';
+    const now = Date.now();
+    if (now - S.lastFireAt < cfg.minGapSec * 1000) return 'minimum gap between trades (' + cfg.minGapSec + 's)';
+    if (key && key === S.lastKey) return 'this signal was already traded';
+    const open = Object.values(openContracts).filter(c => c.auto).length;
+    if (open >= cfg.maxOpen) return 'max open auto trades reached (' + open + '/' + cfg.maxOpen + ')';
+    const px = priceHistory.length ? priceHistory[priceHistory.length - 1] : null;
+    if (!px || (Conn.serverNow() / 1000 - px.time) > cfg.maxTickAgeSec) return 'price feed is stale — not trading blind';
+    const stake = parseFloat(($id('stakeInput') || {}).value);
+    if (!(stake >= 0.35)) return 'stake is invalid (min 0.35)';
+    if (isFinite(+balance) && +balance > 0 && +balance < stake) return 'balance below stake';
+    const d = durNow(), r = HLR.check(selectedMarket.symbol, durKind(), d.v, d.u);
+    if (!r.ok) return 'your duration ' + d.v + d.u + ' is not allowed on this market (' + r.msg + ')';
+    if (tradeType === 'hl') {
+      const b = dir === 'up' ? barrierHigher : barrierLower;
+      if (!b || !(b.offset > 0)) return 'barrier offset is not set';
+    }
+    if (!riskCheck()) return 'risk limits / cooldown active';
+    return null;
+  }
+
+  function fire(dir, src, key) {
+    const g = gate(dir, src, key);
+    if (g) { why(g); return { ok: false, reason: g }; }
+    S.lastFireAt = Date.now(); if (key) S.lastKey = key; S.fired++;
+    const r = placeTrade(dir, false, { auto: true, src });
+    if (!r || !r.ok) {
+      S.lastFireAt = 0; if (key && S.lastKey === key) S.lastKey = null;   // never sent → the signal may try again
+      const reason = (r && r.reason) || 'order not sent'; why(reason); return { ok: false, reason };
+    }
+    why('order sent — waiting for Deriv to confirm');
+    log('Order sent: ' + (tradeType === 'hl' ? (dir === 'up' ? 'HIGHER' : 'LOWER') : (dir === 'up' ? 'RISE' : 'FALL')) + ' · ' + selectedMarket.name + ' · ' + src, 'fire');
+    save();
+    return { ok: true };
+  }
+
+  // ── trade lifecycle ──
+  function onBuyOk(c, meta) {
+    S.accepted++; S.consecFails = 0;
+    log('Opened #' + c.contract_id + ' · stake ' + (+c.buy_price).toFixed(2) + ' · payout ' + (+c.payout).toFixed(2), 'ok');
+    notify('Trade opened', (meta.label || '') + ' ' + (meta.market || '') + ' · stake ' + (+c.buy_price).toFixed(2));
+    save();
+  }
+  function onBuyFail(text) {
+    S.rejected++; S.consecFails++;
+    log('Order failed: ' + text + ' (' + S.consecFails + '/' + cfg.maxFails + ')', 'bad');
+    notify('Order failed', text);
+    if (cfg.maxFails > 0 && S.consecFails >= cfg.maxFails && autoTradeEnabled) {
+      autoTradeEnabled = false; autoTradeArmed = false; autoArmedDir = null; autoArmedSignal = null; updateAutoTraderUI();
+      log('Auto-trade switched OFF — ' + S.consecFails + ' failed orders in a row', 'bad');
+      showToast('🛑 Auto-trade stopped: ' + S.consecFails + ' failed orders in a row — check the log', 'warn');
+      S.consecFails = 0;
+    }
+    save();
+  }
+  function onSettled(c, won, profit) {
+    if (c.auto) { if (won) S.won++; else S.lost++; log((won ? 'WON +' : 'LOST ') + profit.toFixed(2) + ' · #' + c.id, won ? 'ok' : 'bad'); }
+    notify(won ? 'Trade won' : 'Trade lost', (won ? '+' : '') + profit.toFixed(2) + ' ' + (typeof currency !== 'undefined' ? currency : ''));
+    syncKeepAlive(); save();
+  }
+
+  // ── notifications (only when the tab is hidden) ──
+  function notify(title, body) {
+    try {
+      if (!cfg.notify || !document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+      const opts = { body, tag: 'dsp-trade', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' };
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, opts)).catch(() => {});
+      else new Notification(title, opts);
+    } catch (e) {}
+  }
+  function askNotify() { try { if ('Notification' in window && Notification.permission === 'default' && cfg.notify) Notification.requestPermission(); } catch (e) {} }
+
+  // ── keep-alive: keep the engine un-throttled while auto-trading or while any trade is open ──
+  function syncKeepAlive() { KeepAlive.set(!!autoTradeEnabled || Object.keys(openContracts).length > 0); }
+
+  // ── persistence: survives refresh / browser restart / crash ──
+  function save() {
+    if (!ready || window.__guest) return;
+    try {
+      localStorage.setItem(ST_KEY, JSON.stringify({
+        ts: Date.now(), day: day(), on: !!autoTradeEnabled, tradeType, symbol: selectedMarket && selectedMarket.symbol,
+        acct: typeof derivAccountId !== 'undefined' ? derivAccountId : '', real: typeof llIsDemo === 'function' ? !llIsDemo() : null,
+        risk: { sessionTrades: risk.sessionTrades, sessionLoss: risk.sessionLoss, consecLosses: risk.consecLosses, paused: risk.paused, pausedUntil: risk.pausedUntil, profitLockHit: risk.profitLockHit, resumeAuto: !!risk.resumeAuto },
+        S: { fired: S.fired, accepted: S.accepted, rejected: S.rejected, won: S.won, lost: S.lost }
+      }));
+    } catch (e) {}
+  }
+  function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
+  function restore() {
+    let st; try { st = JSON.parse(localStorage.getItem(ST_KEY) || 'null'); } catch (e) { st = null; }
+    if (window.__guest) return false;
+    ready = true;
+    if (!st) return false;
+    if (st.acct && typeof derivAccountId !== 'undefined' && st.acct !== derivAccountId) return false;
+    if (st.day === day() && st.risk) {                                        // same trading day → keep the risk counters (loss limit can't be dodged by refreshing)
+      Object.assign(risk, st.risk); Object.assign(S, st.S || {}); updateRiskUI();
+    }
+    if (!st.on || !cfg.resume) return false;
+    const age = Date.now() - st.ts, real = st.real === true;
+    if (age > (real ? 15 * 60e3 : 12 * 3600e3)) { log('Auto-trade not resumed: last session ' + Math.round(age / 60000) + ' min ago' + (real ? ' (real accounts only resume within 15 min)' : ''), 'warn'); return false; }
+    if (st.tradeType && st.tradeType !== tradeType) { const b = document.querySelector('.tt-btn[data-type="' + st.tradeType + '"]'); if (b) b.click(); }
+    if (st.symbol && selectedMarket && st.symbol !== selectedMarket.symbol) {
+      const it = document.querySelector('.mkt-item[data-symbol="' + st.symbol + '"]');
+      if (it) it.click(); else { log('Auto-trade not resumed: market ' + st.symbol + ' not found', 'warn'); return false; }
+    }
+    if (!autoTradeEnabled) toggleAutoTrader();
+    if (autoTradeEnabled) { log('Auto-trade RESUMED after reload (' + (real ? 'REAL' : 'demo') + ' account)', 'ok'); showToast('⟳ Auto-trade resumed after reload', 'info'); return true; }
+    return false;
+  }
+
+  // ── enable / disable transitions (every code path funnels through updateAutoTraderUI) ──
+  function sync() {
+    const on = !!autoTradeEnabled;
+    if (on) ready = true;
+    if (on !== S.wasOn) {
+      S.wasOn = on; log('Auto-trade ' + (on ? 'ON' : 'OFF'), on ? 'ok' : 'warn');
+      if (on) { askNotify(); S.consecFails = 0; why('watching for a qualifying signal'); } else why('auto-trade is off');
+      save();
+    }
+    syncKeepAlive();
+  }
+
+  // ── 1 Hz supervisor (runs on the background clock → not throttled in hidden tabs) ──
+  let beat = 0;
+  function heartbeat() {
+    beat++;
+    // a risk cooldown that ended should hand control back (only for the consecutive-loss pause, never for limit stops)
+    if (risk.paused && risk.resumeAuto && Date.now() > risk.pausedUntil && !autoTradeEnabled && !window.__guest) {
+      risk.paused = false; risk.consecLosses = 0; risk.resumeAuto = false; autoTradeEnabled = true; autoTradeArmed = false;
+      updateAutoTraderUI(); updateRiskUI(); log('Cooldown finished — auto-trade resumed', 'ok'); showToast('⬡ Cooldown ended — auto-trade resumed', 'info');
+    }
+    if (beat % 10 === 0 && Conn.isOpen() && !window.__guest) watchOpenTrades();
+    if (beat % 15 === 0) save();
+    if (beat % 5 === 0) { const hb = el('atBeat'); if (hb) renderPanel(); }
+  }
+  // a contract stream can go quiet (dropped stream, background freeze). Ask once, without re-subscribing, for the true state.
+  function watchOpenTrades() {
+    const now = Date.now(), srv = Conn.serverNow() / 1000;
+    Object.values(openContracts).forEach(c => {
+      const quiet = now - (c.lastUpd || c.openedAt || now);
+      const overdue = c.expiryT && srv > c.expiryT + 4;
+      if ((quiet > 25000 || overdue) && now - (c.lastPoll || 0) > 8000) { c.lastPoll = now; send({ proposal_open_contract: 1, contract_id: +c.id }); }
+    });
+  }
+  BG.interval(() => { try { heartbeat(); } catch (e) { console.error('[auto]', e); } }, 1000);
+
+  // ── Auto-trade panel (AI tab) ──
+  function fmtT(t) { return new Date(t).toTimeString().slice(0, 8); }
+  function renderPanel() {
+    const host = el('atHost'); if (!host) return;
+    const vis = typeof activeRTab !== 'undefined' && activeRTab === 'ai';
+    host.style.display = vis ? 'block' : 'none'; if (!vis) return;
+    const ae = document.activeElement; if (ae && host.contains(ae) && ae.tagName === 'INPUT') return;
+    const k = KeepAlive.status(), openA = Object.values(openContracts).filter(c => c.auto).length;
+    host.innerHTML = `<div class="at-card">
+      <div class="at-h"><b>Auto-trade supervisor</b><span class="at-pill ${autoTradeEnabled ? 'on' : 'off'}">${autoTradeEnabled ? (autoTradeArmed ? 'ARMED' : 'ON') : 'OFF'}</span></div>
+      <div class="at-row"><span>Status</span><b>${S.why || '—'}</b></div>
+      <div class="at-row"><span>Orders</span><b>${S.fired} sent · ${S.accepted} opened · ${S.rejected} rejected · ${openA} open</b></div>
+      <div class="at-row"><span>Results</span><b>${S.won}W / ${S.lost}L</b></div>
+      <div class="at-row"><span>Background</span><b>${k.worker ? '✓ worker clock' : '✗ clock'} · ${k.lock ? '✓ lock' : '— lock'} · ${k.wake ? (k.wakeHeld ? '✓ screen awake' : '○ wake-lock') : '— wake-lock'}</b></div>
+      <details class="at-set"><summary>Safeguards</summary><div class="at-cfg">
+        <label>Max open auto trades <input id="atMaxOpen" type="number" min="1" max="10" step="1" value="${cfg.maxOpen}" onchange="AT.set('maxOpen',this.value)"></label>
+        <label>Min gap between trades (s) <input id="atGap" type="number" min="0" max="600" step="1" value="${cfg.minGapSec}" onchange="AT.set('minGapSec',this.value)"></label>
+        <label>Stop after failed orders <input id="atFails" type="number" min="0" max="20" step="1" value="${cfg.maxFails}" onchange="AT.set('maxFails',this.value)"></label>
+        <label><input type="checkbox" ${cfg.resume ? 'checked' : ''} onchange="AT.set('resume',this.checked)"> Resume after refresh / restart</label>
+        <label><input type="checkbox" ${cfg.notify ? 'checked' : ''} onchange="AT.set('notify',this.checked)"> Notify when minimised</label></div></details>
+      <details class="at-set" ${S.log.length ? 'open' : ''}><summary>Engine log</summary><div class="at-log">${S.log.slice(0, 14).map(l => `<div class="at-l ${l.kind}"><i>${fmtT(l.t)}</i>${l.msg}</div>`).join('') || '<div class="at-l">No events yet</div>'}</div></details>
+    </div>`;
+  }
+  function set(k, v) {
+    if (typeof cfg[k] === 'boolean') cfg[k] = !!v; else { v = parseFloat(v); if (isNaN(v)) return; cfg[k] = Math.max(k === 'maxOpen' ? 1 : 0, v); }
+    saveCfg(); log('Setting changed: ' + k + ' = ' + cfg[k]);
+  }
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.rtab')) setTimeout(renderPanel, 0); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderPanel(); if (autoTradeEnabled) Conn.probe('tab visible'); } });
+  window.addEventListener('pagehide', save);
+  window.addEventListener('beforeunload', save);
+
+  return { cfg, S, gate, fire, log, why, onBuyOk, onBuyFail, onSettled, sync, save, restore, syncKeepAlive, notify, set, renderPanel };
+})();
+
+// ═══════════════════════════════════════════════════════════
 // AUTO TRADER ENGINE
 // ═══════════════════════════════════════════════════════════
 function toggleAutoTrader() {
@@ -9627,6 +9960,7 @@ function toggleAutoTrader() {
 //   - barrier offset → barrier is SET BELOW spot → HIGHER (CALL) side benefits → placing - offset triggers HIGHER trades.
 // In other words: + sign → LOWER (PUT); - sign → HIGHER (CALL)
 function updateAutoTraderUI() {
+  try { AT.sync(); } catch (e) { console.error(e); }
   const btn  = document.getElementById('autoTradeBtn');
   const lbl  = document.getElementById('autoBtnLabel');
   const stat = document.getElementById('autoStatus');
@@ -9677,7 +10011,7 @@ function checkAutoTrade(signal, confidence, direction) {
   if (!riskCheck()) return;
 
   const isDirectional = signal !== 'WAIT';
-  if (!isDirectional) return;
+  if (!isDirectional) { AT.why('watching — no directional signal'); return; }
 
   // Higher and Lower are both ALWAYS valid trades, each with its own independent
   // barrier (above or below spot, set separately for each) — there is no barrier
@@ -9700,7 +10034,8 @@ function checkAutoTrade(signal, confidence, direction) {
       const barrierState = direction === 'up' ? barrierHigher : barrierLower;
       const barrierNote = tradeType === 'hl' ? ` barrier ${barrierState.sign}${barrierState.offset.toFixed(barrierState.decimals)}` : '';
       showToast(`⬡ Auto armed: ${contractLabel} @ ${confidence}% (${consec} consec)${barrierNote}`, 'info');
-    }
+      AT.log(`Armed ${contractLabel} @ ${confidence}% (${consec} consecutive)`, 'info');
+    } else AT.why(`watching ${contractLabel} — ${confidence}% (needs ≥80%) · ${consec}/${CONSEC_ARM_NEEDED} consecutive`);
     return;
   }
 
@@ -9712,10 +10047,10 @@ function checkAutoTrade(signal, confidence, direction) {
       showToast('⬡ Auto disarmed — direction changed', 'warn');
       return;
     }
-    if (confidence < 100) return;
+    if (confidence < 100) { AT.why(`armed ${contractLabel} — waiting for 100% confidence (now ${confidence}%)`); return; }
 
     const lastClosed = candle1mData.length ? candle1mData[candle1mData.length-1] : null;
-    if (!lastClosed) { showToast('⬡ No closed 1m candle yet — hold', 'warn'); return; }
+    if (!lastClosed) { AT.why('armed — waiting for the first closed 1m candle'); return; }
 
     const needBear = direction === 'down';
     const needBull = direction === 'up';
@@ -9728,6 +10063,8 @@ function checkAutoTrade(signal, confidence, direction) {
       if (!aiGate.ok) {
         showToast(`⬡ AI engine disagrees — ${aiGate.reason} (firing anyway — advisory only)`, 'warn');
       }
+      const fr = AT.fire(direction, 'classic engine', 'cl' + (currentCandle1m ? currentCandle1m.epoch : 0) + direction);
+      if (!fr.ok) return;                       // a condition failed at the moment of firing → stay armed, reason is on screen
       autoTradeCooldown = true;
       autoTradeArmed    = false;
       autoArmedDir      = null;
@@ -9741,7 +10078,6 @@ function checkAutoTrade(signal, confidence, direction) {
       } else {
         showToast(`🤖 AUTO FIRED — ${contractLabel} | 100% + ${consec} consec + perfect 1m`, 'win');
       }
-      placeTrade(direction);
     }
   }
 }
@@ -9750,15 +10086,22 @@ let lastBuyAttempt = null;
 function setBuyBusy(on) {
   document.querySelectorAll('#tradeBtns .tbtn, #hlBtnHigher, #hlBtnLower').forEach(b => b.classList.toggle('is-busy', !!on));
 }
-function placeTrade(dir, forceParams) {
-  if (window.__guest) { window.__requireLogin('Log in to place a trade'); return; } // [GUEST]
-  if (buyInFlight) return;                                  // one order at a time — a double-tap can never double-fire
-  if (!selectedMarket) { showToast('Select a market first', 'warn'); return; }
+function placeTrade(dir, forceParams, opts) {
+  opts = opts || {}; const auto = !!opts.auto;
+  const bail = (reason, toastMsg, kind) => { if (!auto && toastMsg) showToast(toastMsg, kind || 'warn'); if (auto) AT.log('Order NOT sent — ' + reason, 'warn'); return { ok: false, reason }; };
+  if (window.__guest) { window.__requireLogin('Log in to place a trade'); return { ok: false, reason: 'not logged in' }; } // [GUEST]
+  if (buyInFlight) return { ok: false, reason: 'previous order still being confirmed' };   // one order at a time — a double-tap can never double-fire
+  if (!selectedMarket) return bail('no market selected', 'Select a market first');
   const stake = parseFloat($id('stakeInput').value);
-  if (!stake || stake < 0.35) { showToast('Minimum stake is 0.35', 'warn'); return; }
-  if (!Conn.isOpen()) { showToast('Not connected — reconnecting, trade not sent', 'warn'); Conn.probe('trade click'); return; }
-  const dv = validateDuration(true);
-  if (dv.fixed) { showToast('Duration was adjusted to what Deriv allows — review it and tap again', 'info'); requestLiveProposal(0); return; }
+  if (!stake || stake < 0.35) return bail('invalid stake', 'Minimum stake is 0.35');
+  if (!Conn.isOpen()) { Conn.probe('trade click'); return bail('not connected', 'Not connected — reconnecting, trade not sent'); }
+  if (auto) {   // automation never "fixes" the user's duration behind their back — an invalid one means no trade
+    const d0 = durNow(), r0 = HLR.check(selectedMarket.symbol, durKind(), d0.v, d0.u);
+    if (!r0.ok) return bail('duration ' + d0.v + d0.u + ' not allowed (' + r0.msg + ')');
+  } else {
+    const dv = validateDuration(true);
+    if (dv.fixed) { showToast('Duration was adjusted to what Deriv allows — review it and tap again', 'info'); requestLiveProposal(0); return { ok: false, reason: 'duration adjusted' }; }
+  }
 
   const hl = tradeType === 'hl', up = dir === 'up';
   const key = hl ? (up ? 'call' : 'put') : (up ? 'rf' : 'rfPut');
@@ -9768,42 +10111,45 @@ function placeTrade(dir, forceParams) {
   const label = hl ? (up ? 'HIGHER' : 'LOWER') : (up ? 'RISE' : 'FALL');
   const d = durNow(), q = latestProposal[key] || {};
 
+  // A buy-by-id is only allowed if that quote was requested for EXACTLY this stake + barrier + duration and is still streaming.
+  const exact = q.id && q.stake === stake && q.dur === (d.v + d.u) && (!hl || q.bar === barrierStr) && q.sym === selectedMarket.symbol;
+  const fresh = !forceParams && exact && (Date.now() - q.t) < 5500;
+  let req;
+  if (fresh) req = { buy: q.id, price: q.ask, subscribe: 1 };
+  else {
+    const params = { amount: stake, basis: 'stake', contract_type: ct, currency: currency || 'USD', duration: d.v, duration_unit: d.u, underlying_symbol: selectedMarket.symbol };
+    if (hl) params.barrier = barrierStr;
+    req = { buy: '1', price: +(stake * 1.05).toFixed(2), parameters: params, subscribe: 1 };
+  }
   buyInFlight = true; setBuyBusy(true);
+  pendingBuyMeta = { tradeType, contractType: ct, label, barrierStr, durVal: d.v, durType: d.u, sentAt: Date.now(), symbol: selectedMarket.symbol, market: selectedMarket.name, auto, src: opts.src || null };
+  lastBuyAttempt = { dir, viaParams: !fresh, retried: !!forceParams, auto, src: opts.src || null };
+  if (!Conn.sendBuy(req)) {                                   // the socket died between the check and the send → nothing left the machine
+    buyInFlight = false; setBuyBusy(false); pendingBuyMeta = null; lastBuyAttempt = null;
+    Conn.probe('buy send failed'); return bail('socket closed while sending', 'Connection dropped — trade not sent, reconnecting');
+  }
   // Safety net: if nothing comes back (dead socket) release the lock, force a link check and ask the server what happened
-  clearTimeout(window._buyLockTimeout);
-  window._buyLockTimeout = setTimeout(() => {
+  BG.clear(window._buyLockTimeout);
+  window._buyLockTimeout = BG.timeout(() => {
     if (!buyInFlight) return;
     buyInFlight = false; setBuyBusy(false);
     showToast('No confirmation from Deriv — checking your positions…', 'warn');
     Conn.probe('buy timeout'); send({ portfolio: 1 });
   }, 12000);
-
-  pendingBuyMeta = { tradeType, contractType: ct, label, barrierStr, durVal: d.v, durType: d.u, sentAt: Date.now(), symbol: selectedMarket.symbol, market: selectedMarket.name };
-  // A buy-by-id is only allowed if that quote was requested for EXACTLY this stake + barrier + duration and is still streaming.
-  const exact = q.id && q.stake === stake && q.dur === (d.v + d.u) && (!hl || q.bar === barrierStr) && q.sym === selectedMarket.symbol;
-  const fresh = !forceParams && exact && (Date.now() - q.t) < 5500;
-  lastBuyAttempt = { dir, viaParams: !fresh, retried: !!forceParams };
-  if (fresh) {
-    send({ buy: q.id, price: q.ask, subscribe: 1 }, { priority: true });
-    showToast('Placing ' + label + (hl ? ' @ ' + barrierStr : '') + '…', 'info');
-  } else {
-    const params = { amount: stake, basis: 'stake', contract_type: ct, currency: currency || 'USD', duration: d.v, duration_unit: d.u, underlying_symbol: selectedMarket.symbol };
-    if (hl) params.barrier = barrierStr;
-    send({ buy: '1', price: +(stake * 1.05).toFixed(2), parameters: params, subscribe: 1 }, { priority: true });
-    showToast('Placing ' + label + (hl ? ' @ ' + barrierStr : '') + '…', 'info');
-  }
+  showToast((auto ? '🤖 ' : '') + 'Placing ' + label + (hl ? ' @ ' + barrierStr : '') + '…', 'info');
+  return { ok: true };
 }
 // A rejected quote id is the one failure worth ONE automatic retry (by parameters, i.e. a fresh server-side price).
 function retryBuyAfterError(er) {
   const txt = String(er.message || '') + ' ' + String(er.code || '');
   if (!lastBuyAttempt || lastBuyAttempt.retried || lastBuyAttempt.viaParams) return false;
   if (!/proposal|expired|no longer|moved|stale|invalid.?id|not found|price/i.test(txt)) return false;
-  const dir = lastBuyAttempt.dir; lastBuyAttempt.retried = true;
-  setTimeout(() => placeTrade(dir, true), 0); return true;
+  const la = lastBuyAttempt, dir = la.dir; la.retried = true;
+  setTimeout(() => placeTrade(dir, true, { auto: la.auto, src: la.src }), 0); return true;
 }
 
 function handleBuyResponse(msg) {
-  buyInFlight = false; clearTimeout(window._buyLockTimeout); setBuyBusy(false);
+  buyInFlight = false; BG.clear(window._buyLockTimeout); setBuyBusy(false);
   if (msg.error) { showToast('Trade error: ' + msg.error.message, 'warn'); pendingBuyMeta = null; return; }
   const c = msg.buy;
   const meta = pendingBuyMeta || { tradeType, contractType: 'CALL', barrierStr: null, durVal: parseInt($id('durVal').value) || 5, durType: $id('durType').value };
@@ -9834,8 +10180,10 @@ function handleBuyResponse(msg) {
     id: c.contract_id, market: meta.market || selectedMarket.name, symbol: meta.symbol || selectedMarket.symbol,
     type: typeLabel, stake: +c.buy_price, payout: +c.payout, startTime: c.start_time,
     durType: meta.durType, durVal: meta.durVal, barrierStr: meta.barrierStr,
-    elapsed: 0, pnl: 0, entrySnap: snap, openedAt: Date.now()
+    elapsed: 0, pnl: 0, entrySnap: snap, openedAt: Date.now(), lastUpd: Date.now()
   };
+  if (meta.auto) { openContracts[c.contract_id].auto = true; openContracts[c.contract_id].src = meta.src; try { AT.onBuyOk(c, meta); } catch (e) { console.error(e); } }
+  AT.syncKeepAlive();
   pendingBuyMeta = null; lastBuyAttempt = null;
   renderRightPanel(); showToast(`Trade opened — ${c.contract_id}`, 'info');
   requestLiveProposal(0);                                   // re-quote immediately so the next order is ready
@@ -9888,6 +10236,7 @@ function resubscribeOpenContracts() {
 function handleContractUpdate(poc) {
   if(!poc||!poc.contract_id)return;
   const c=openContracts[poc.contract_id]; if(!c)return;
+  c.lastUpd=Date.now();
   c.pnl=parseFloat(poc.profit||0); c.status=poc.status;
   c.currentSpot=parseFloat(poc.current_spot||0); c.elapsed=poc.tick_count||0;
   // chart markers: entry / expiry / barrier / exit as reported by Deriv
@@ -9922,6 +10271,7 @@ function handleContractUpdate(poc) {
     if(tradeHistory.length>100)tradeHistory.pop();
     delete openContracts[poc.contract_id];
     if (poc.id) send({forget:poc.id});
+    try { AT.onSettled(c, won, profit); } catch (e) { console.error(e); }
     renderRightPanel();
   } else if(activeRTab==='open') renderRightPanel();
 }
@@ -9940,10 +10290,6 @@ function updateTradeButtons() {
   const barSec=document.getElementById('barrierSection');
 
   if(tradeType==='rf'){
-    if (autoTradeEnabled) {
-      autoTradeEnabled=false; autoTradeArmed=false; autoArmedDir=null; autoArmedSignal=null;
-      showToast('⬡ Auto Trade disabled — requires Higher/Lower mode', 'warn');
-    }
     forgetAllProposals();
     // Rise/Fall: show classic full-width buttons at bottom
     sec.style.display='flex';
@@ -10776,6 +11122,7 @@ document.getElementById('logoutBtn').addEventListener('click',()=>{
   candle1mData=[]; currentCandle1m=null;
   chartOhlcBars=[]; chartOhlcCurrent=null;
   autoTradeEnabled=false; autoTradeArmed=false; autoArmedDir=null; autoArmedSignal=null; autoTradeCooldown=false;
+  try{ updateAutoTraderUI(); }catch(e){}
   pendingBuyMeta=null;
   stats={wins:0,losses:0,totalProfit:0,totalTrades:0,winStreak:0,currentStreak:0};
   resetRiskSession();
@@ -10815,7 +11162,7 @@ function isOnMainScreen() {
    ═══════════════════════════════════════════════════════════ */
 const LL = {
   ENTRY:[60,300], BIAS:[900,3600], ALL:[60,300,900,3600],
-  tf:{}, thr:0.70, feed:true, demoOnly:true, maxLoss:5,
+  tf:{}, thr:0.70, feed:true, demoOnly:true, maxLoss:5, autoDur:false,
   sym:null, M:null, bt:{}, btState:'idle', cache:{}, shadow:[], pend:[],
   active:null, last:null, firedId:null, busyUntil:0, durSetAt:0, seq:0, ui:{bt:false}
 };
@@ -11084,18 +11431,28 @@ function llIsDemo(){ return isDemo(allAccounts.find(a=>(a.account_id||a.id)===de
 function llApplyDuration(s){ const t=document.getElementById('durType'),v=document.getElementById('durVal'); if(!t||!v) return;
   t.value='m'; v.value=Math.max(1,Math.round(s.durSec/60)); t.dispatchEvent(new Event('change')); v.dispatchEvent(new Event('change')); LL.durSetAt=Date.now(); }
 function llDisarm(){ if(autoTradeArmed){ autoTradeArmed=false; autoArmedDir=null; autoArmedSignal=null; updateAutoTraderUI(); } }
+function llDurSec(){ const d=durNow(); return d.u==='t'?d.v*2:d.v*(DUR_MULT[d.u]||1); }
 function llAutoHook(){
   if(!autoTradeEnabled) return;
-  const s=LL.active; if(!s||s.status==='expired'||s.status==='invalid'){ llDisarm(); return; }
-  if(!riskCheck()) return;
-  if(LL.demoOnly&&!llIsDemo()){ if(!LL.warned){ LL.warned=true; showToast('Lloyds auto-trade blocked: demo account only (untick "Demo only" to allow real)','warn'); } return; }
+  const s=LL.active;
+  if(!s||s.status==='expired'||s.status==='invalid'){ AT.why(s?'Lloyds signal '+s.status:'Lloyds: no qualifying signal yet'+(LL.last&&LL.last.reason?' — '+LL.last.reason:'')); llDisarm(); return; }
+  if(LL.demoOnly&&!llIsDemo()){ AT.why('blocked — "Demo only" is on and this is a real account'); if(!LL.warned){ LL.warned=true; showToast('Lloyds auto-trade blocked: demo account only (untick "Demo only" to allow real)','warn'); } return; }
   if(LL.maxLoss>0&&risk.sessionLoss>=LL.maxLoss){ showToast(`🛑 Lloyds daily stop: loss ${risk.sessionLoss.toFixed(2)} ≥ ${LL.maxLoss}`,'warn'); pauseRisk('Lloyds daily stop'); return; }
   const conf=Math.round(s.pc*100), sig=s.label;
-  if(!autoTradeArmed){ if(conf>=80&&s.seen>=CONSEC_ARM_NEEDED){ autoTradeArmed=true; autoArmedDir=s.dir; autoArmedSignal=sig; llApplyDuration(s); updateAutoTraderUI(); SFX.arm(); showToast(`⬡ Lloyds armed: ${sig} @ ${conf}% · ${s.durSec/60}m`,'info'); } return; }
-  if(autoArmedDir!==s.dir){ llDisarm(); showToast('⬡ Lloyds disarmed — direction changed','warn'); return; }
-  if(conf<80||s.status!=='ready'||LL.firedId===s.id||Date.now()<LL.busyUntil||Date.now()-LL.durSetAt<2500) return; // wait for the proposal at the new duration
-  LL.firedId=s.id; LL.busyUntil=Date.now()+s.durSec*1000; s.entered=true; autoTradeCooldown=true; llDisarm(); SFX.fire();
-  showToast(`🤖 LLOYDS AUTO — ${sig} ${s.durSec/60}m @ ${conf}% (${s.setup}, ${s.tfn})`,'win'); placeTrade(s.dir);
+  if(!autoTradeArmed){
+    if(conf>=80&&s.seen>=CONSEC_ARM_NEEDED){ autoTradeArmed=true; autoArmedDir=s.dir; autoArmedSignal=sig; if(LL.autoDur) llApplyDuration(s); updateAutoTraderUI(); SFX.arm(); showToast(`⬡ Lloyds armed: ${sig} @ ${conf}% · ${s.durSec/60}m`,'info'); AT.log(`Lloyds armed ${sig} @ ${conf}% (${s.setup}, ${s.tfn})`,'info'); }
+    else AT.why(`Lloyds ${sig} ${conf}% — arms at ≥80% after ${CONSEC_ARM_NEEDED} confirmations (seen ${s.seen})`);
+    return; }
+  if(autoArmedDir!==s.dir){ llDisarm(); showToast('⬡ Lloyds disarmed — direction changed','warn'); AT.log('Lloyds disarmed — direction changed','warn'); return; }
+  if(conf<80){ AT.why(`armed ${sig} — confidence fell to ${conf}% (needs ≥80%)`); return; }
+  if(s.status!=='ready'){ AT.why(`armed ${sig} — waiting for the retest entry`); return; }
+  if(LL.firedId===s.id){ AT.why('this Lloyds signal was already traded'); return; }
+  if(Date.now()<LL.busyUntil){ AT.why('previous Lloyds trade still running'); return; }
+  if(LL.autoDur&&Date.now()-LL.durSetAt<2500) return;       // let the proposal at the new duration arrive first
+  const r=AT.fire(s.dir,'Lloyds AI','ll'+s.id);
+  if(!r.ok) return;                                         // gate refused → stay armed; the exact reason is shown, nothing was sent
+  LL.firedId=s.id; LL.busyUntil=Date.now()+llDurSec()*1000; s.entered=true; autoTradeCooldown=true; llDisarm(); SFX.fire();
+  showToast(`🤖 LLOYDS AUTO — ${sig} ${Math.round(llDurSec()/60*10)/10}m @ ${conf}% (${s.setup}, ${s.tfn})`,'win');
 }
 
 // ── UI ──
@@ -11127,6 +11484,7 @@ function llCardHTML(){
     <div class="ll-ctl"><label>Min P(win) <input id="llThr" type="number" min="55" max="95" step="1" value="${Math.round(LL.thr*100)}" onchange="llSetThr(this.value)">%</label>
       <label><input type="checkbox" ${LL.feed?'checked':''} onchange="llToggle('feed',this.checked)"> Drive Auto Trade</label>
       <label><input type="checkbox" ${LL.demoOnly?'checked':''} onchange="llToggle('demoOnly',this.checked)"> Demo only</label>
+      <label title="Off = Lloyds trades with YOUR duration setting. On = it overwrites the duration with its backtested pick."><input type="checkbox" ${LL.autoDur?'checked':''} onchange="llToggle('autoDur',this.checked)"> Use Lloyds' duration</label>
       <label>Daily stop <input id="llMax" type="number" min="0" step="1" value="${LL.maxLoss}" onchange="llSetMax(this.value)"></label></div>
     <div class="ll-disc">⚠ Probabilistic, not guaranteed. Test on demo.</div></div>`;
 }
@@ -11143,7 +11501,7 @@ function llCountdown(){ const el=document.getElementById('llCd'), a=LL.active; i
   else if(a.status==='ready') el.textContent='· enter within '+Math.max(0,Math.ceil((a.validUntil-Date.now())/1000))+'s'; }
 (function llInit(){
   try{ const t=parseFloat(localStorage.getItem('ll_thr')); if(t) LL.thr=t; const f=localStorage.getItem('ll_feed'); if(f!=null) LL.feed=f==='1';
-    const d=localStorage.getItem('ll_demoOnly'); if(d!=null) LL.demoOnly=d==='1'; const m=parseFloat(localStorage.getItem('ll_maxLoss')); if(!isNaN(m)) LL.maxLoss=m; }catch(e){}
+    const d=localStorage.getItem('ll_demoOnly'); if(d!=null) LL.demoOnly=d==='1'; const ad=localStorage.getItem('ll_autoDur'); if(ad!=null) LL.autoDur=ad==='1'; const m=parseFloat(localStorage.getItem('ll_maxLoss')); if(!isNaN(m)) LL.maxLoss=m; }catch(e){}
   LL.sym=selectedMarket.symbol;
   setInterval(()=>{ llCountdown(); const h=document.getElementById('llHost'); if(h&&h.style.display==='none'&&activeRTab==='ai') llRender(); },1000);
   document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.rtab')) setTimeout(llRender,0); });
@@ -11261,6 +11619,7 @@ window.__afterLogin=()=>{      // the authenticated socket is already live (atom
   resetSessionData();restoreSession(false);
   updateBalanceUI();renderAccountSwitcher();renderRightPanel();updateRiskUI();
   if(window.__cloudLoad)setTimeout(window.__cloudLoad,800);
+  setTimeout(()=>{ try{ AT.restore(); }catch(e){ console.warn('[auto] restore',e); } },2000);   // bring auto-trading back after a refresh / restart
   showToast('✓ Logged in — trading enabled','win');
 };
 window.__sessionLost=()=>{     // PAT revoked / expired: drop back to the public feed and ask again
@@ -11387,6 +11746,66 @@ const syncTC=()=>{if(tc)tc.setAttribute('content',getComputedStyle(B).getPropert
   if(a&&p){document.getElementById('apiToken').value=p;document.getElementById('staySigned').checked=true;
     setTimeout(function(){document.getElementById('loginBtn').click()},0);}
 }catch(e){}})();
+</script>
+<script id="pwa-runtime">
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var web = /^https?:$/.test(location.protocol);
+  var standalone = function () { return matchMedia('(display-mode: standalone)').matches || navigator.standalone; };
+  function toast(m, k) { if (typeof showToast === 'function') showToast(m, k || 'info'); }
+
+  /* ── install button (Chrome/Edge/Android: native prompt · iOS: instructions) ── */
+  var dip = null, btn = null;
+  function ensureBtn() {
+    if (btn) return btn;
+    var host = $('logoutBtn') && $('logoutBtn').parentNode; if (!host) return null;
+    btn = document.createElement('button'); btn.id = 'pwaInstallBtn'; btn.type = 'button'; btn.className = 'pwa-install'; btn.hidden = true;
+    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg><span>Install</span>';
+    host.insertBefore(btn, $('logoutBtn'));
+    btn.addEventListener('click', function () {
+      if (dip) { dip.prompt(); dip.userChoice.then(function (r) { dip = null; if (r.outcome === 'accepted') btn.hidden = true; }); }
+      else toast('Tap Share → “Add to Home Screen” to install', 'info');
+    });
+    return btn;
+  }
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); dip = e; var b = ensureBtn(); if (b && !standalone()) b.hidden = false; });
+  addEventListener('appinstalled', function () { dip = null; if (btn) btn.hidden = true; toast('✓ Installed — open it from your home screen / app list', 'win'); });
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone() && web) { var b0 = ensureBtn(); if (b0) b0.hidden = false; }
+  if (standalone()) document.documentElement.classList.add('is-pwa');
+
+  /* ── online / offline awareness (the connection manager does the actual reconnecting) ── */
+  addEventListener('offline', function () { toast('Offline — trading is paused and will reconnect automatically', 'warn'); });
+  addEventListener('online', function () { toast('Back online — reconnecting…', 'info'); if (window.Conn) Conn.probe('online'); });
+
+  /* ── service worker: offline shell, caching, safe updates ── */
+  if (!web || !('serviceWorker' in navigator)) return;
+  var reloading = false, reg = null;
+  function updateBar(r) {
+    if ($('updBar')) return;
+    var d = document.createElement('div'); d.id = 'updBar'; d.className = 'upd-bar';
+    d.innerHTML = '<span>New version ready</span><button type="button" id="updGo">Refresh</button><button type="button" id="updLater" aria-label="Dismiss">✕</button>';
+    document.body.appendChild(d);
+    $('updLater').onclick = function () { d.remove(); };
+    $('updGo').onclick = function () {
+      var open = window.openContracts ? Object.keys(openContracts).length : 0;
+      if (open && !confirm('You have ' + open + ' open trade(s). They stay open on Deriv and will be re-synced after the refresh. Continue?')) return;
+      reloading = true; if (r && r.waiting) r.waiting.postMessage('SKIP_WAITING'); else location.reload();
+    };
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (reloading) location.reload(); });
+  navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then(function (r) {
+    reg = r;
+    if (r.waiting && navigator.serviceWorker.controller) updateBar(r);
+    r.addEventListener('updatefound', function () {
+      var nw = r.installing; if (!nw) return;
+      nw.addEventListener('statechange', function () { if (nw.state === 'installed' && navigator.serviceWorker.controller) updateBar(r); });
+    });
+    (window.BG ? BG.interval : setInterval)(function () { r.update().catch(function () {}); }, 30 * 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) r.update().catch(function () {}); });
+  }).catch(function (e) { console.warn('[pwa] service worker not registered:', e && e.message); });
+  window.__pwa = { reg: function () { return reg; } };
+})();
 </script>
 </body>
 </html>
