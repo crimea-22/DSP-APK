@@ -66,10 +66,12 @@
 })();
 </script>
 <title>Deriv Smart Trader Pro</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tensorflow/4.22.0/tf.min.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
 /* ─── DESIGN TOKENS — DARK (default) ─── */
 :root {
@@ -103,8 +105,8 @@
   --sidebar-w: 248px;
   --topbar-h:  42px;
 
-  --mono: 'IBM Plex Mono', monospace;
-  --sans: 'IBM Plex Sans', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', sans-serif;
 }
 
 /* ─── DESIGN TOKENS — LIGHT ─── */
@@ -1498,6 +1500,144 @@ body.guest .guest-note{display:block;margin-bottom:8px;padding:8px 10px;border-r
 body.guest .tile[data-a="acct"]{display:none}
 body:not(.guest) .t-in,body.guest .t-out{display:none}
 </style>
+<style id="premium-ui">
+/* ═══════════════════════════════════════════════════════════════════
+   PREMIUM UI LAYER — "Obsidian Aurora"  (loaded last; overrides tokens + components)
+   ═══════════════════════════════════════════════════════════════════ */
+:root{
+  --bg:#06090f; --surface:#0b1018; --surface2:#111826; --border:#1a2333; --border2:#25324a;
+  --text:#e8edf7; --muted:#7587a3; --dim:#3a4760;
+  --cyan:#4cc9f0; --cyan-dim:rgba(76,201,240,.10); --cyan-glow:rgba(76,201,240,.24);
+  --green:#1de9a6; --green-dim:rgba(29,233,166,.10); --red:#ff5271; --red-dim:rgba(255,82,113,.10);
+  --amber:#ffc857; --amber-dim:rgba(255,200,87,.10);
+  --higher:#4cc9f0; --lower:#ff9f45; --accent:#8b7bff; --accent2:#4cc9f0;
+  --sidebar-w:272px; --topbar-h:50px; --r:14px;
+  --mono:'JetBrains Mono','IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --sans:'Inter','IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+[data-theme="light"]{
+  --bg:#eef1f7; --surface:#ffffff; --surface2:#f5f7fb; --border:#dde3ee; --border2:#c3cddd;
+  --text:#121a2b; --muted:#5d6b84; --dim:#9aa7bd; --accent:#5b4bff; --cyan:#0a84c6; --green:#07a574; --red:#e0304f; --higher:#0a84c6; --lower:#e8661a;
+}
+html,body{background:var(--bg);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{background:radial-gradient(1200px 600px at 8% -10%,rgba(139,123,255,.10),transparent 60%),radial-gradient(900px 500px at 100% 0%,rgba(76,201,240,.08),transparent 55%),var(--bg)}
+::selection{background:rgba(139,123,255,.35)}
+/* top bar */
+.topbar{background:color-mix(in srgb,var(--surface) 78%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--border);box-shadow:0 10px 30px -18px rgba(0,0,0,.8)}
+.topbar-brand{font-family:var(--sans);font-weight:800;letter-spacing:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.bal-val{font-family:var(--mono);font-size:15px;background:linear-gradient(180deg,#eafff7,var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+.logout-btn,.theme-toggle,.acct-btn{border-radius:10px!important}
+.conn-status{padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface2)}
+.conn-lat{font-family:var(--mono);font-size:10px;margin-left:2px;color:var(--muted)}
+.conn-lat.good{color:var(--green)}.conn-lat.ok{color:var(--amber)}.conn-lat.bad{color:var(--red)}
+/* sidebar & sections */
+.sidebar{background:linear-gradient(180deg,var(--surface),color-mix(in srgb,var(--surface) 88%,#000));border-right:1px solid var(--border)}
+.sb-head{letter-spacing:2.4px}
+.sec{border-bottom:1px solid color-mix(in srgb,var(--border) 70%,transparent);padding:13px 13px}
+.sec-title{letter-spacing:2.2px;font-size:10px;color:var(--muted)}
+input,select{font-family:var(--sans)}
+.stake-input,.dur-input,.dur-select,.mkt-search,.barrier-input{background:var(--bg)!important;border:1px solid var(--border2)!important;border-radius:11px!important;transition:border-color .15s,box-shadow .15s}
+.stake-input:focus,.dur-input:focus,.dur-select:focus,.mkt-search:focus,.barrier-input:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(139,123,255,.18)!important;outline:none}
+.tt-row{background:var(--bg);padding:3px;border-radius:13px;border:1px solid var(--border);gap:3px}
+.tt-btn{border:0!important;border-radius:10px!important;background:transparent;color:var(--muted);font-weight:600;transition:all .18s}
+.tt-btn.active-rf{background:linear-gradient(135deg,rgba(29,233,166,.20),rgba(29,233,166,.06))!important;color:var(--green)!important;box-shadow:inset 0 0 0 1px rgba(29,233,166,.45)}
+.tt-btn.active-hl{background:linear-gradient(135deg,rgba(76,201,240,.22),rgba(139,123,255,.10))!important;color:var(--cyan)!important;box-shadow:inset 0 0 0 1px rgba(76,201,240,.5)}
+.q-btn,.cat-btn,.bp-btn,.tag-vis-btn{border-radius:9px!important;transition:all .15s}
+.q-btn:hover,.cat-btn:hover,.bp-btn:hover{border-color:var(--accent)!important;color:var(--text)}
+.bp-btn.active,.cat-btn.active{background:rgba(139,123,255,.16)!important;border-color:var(--accent)!important;color:var(--text)!important}
+.payout-box{border-radius:12px;background:linear-gradient(180deg,var(--bg),var(--surface2));border:1px solid var(--border)}
+.mkt-item{border-radius:10px;margin:1px 4px;transition:background .15s}
+.mkt-item.active{background:linear-gradient(90deg,rgba(139,123,255,.18),transparent)!important;box-shadow:inset 2px 0 0 var(--accent)}
+/* duration chips */
+.dur-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.dchip{font-family:var(--mono);font-size:11px;font-weight:600;padding:5px 9px;border-radius:999px;border:1px solid var(--border2);background:var(--bg);color:var(--muted);cursor:pointer;transition:all .15s}
+.dchip:hover{color:var(--text);border-color:var(--accent)}
+.dchip.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#05070d}
+.dur-info{margin-top:7px;font-size:10px;color:var(--muted);font-family:var(--mono);line-height:1.5}
+.dur-select option:disabled{color:#5a6678}
+/* ── TRADE BUTTONS ── */
+.trade-btns{gap:9px}
+.tbtn{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 12px 10px;min-height:76px;border-radius:16px;border:1px solid rgba(255,255,255,.14);color:#fff;cursor:pointer;overflow:hidden;font-family:var(--sans);text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.3,1.4,.5,1),box-shadow .25s,filter .2s;isolation:isolate;margin-top:8px}
+.tbtn::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 55%);z-index:-1;opacity:.7}
+.tbtn::after{content:'';position:absolute;left:-40%;top:-120%;width:60%;height:300%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.25),transparent);transform:rotate(18deg) translateX(-200%);transition:transform .7s;z-index:-1}
+.tbtn:hover::after{transform:rotate(18deg) translateX(420%)}
+.tbtn:hover{transform:translateY(-2px);filter:brightness(1.07)}
+.tbtn:active{transform:scale(.965)}
+.tbtn.tbtn-up{background:linear-gradient(150deg,#12e0a0 0%,#07966a 100%);box-shadow:0 12px 28px -10px rgba(29,233,166,.65),inset 0 1px 0 rgba(255,255,255,.35)}
+.tbtn.tbtn-dn{background:linear-gradient(150deg,#ff6a86 0%,#d12b4f 100%);box-shadow:0 12px 28px -10px rgba(255,82,113,.65),inset 0 1px 0 rgba(255,255,255,.35)}
+.tbtn.tbtn-hi{background:linear-gradient(150deg,#46d0ff 0%,#3b63f2 100%);box-shadow:0 12px 28px -10px rgba(76,201,240,.65),inset 0 1px 0 rgba(255,255,255,.35)}
+.tbtn.tbtn-lo{background:linear-gradient(150deg,#ffb257 0%,#e4551a 100%);box-shadow:0 12px 28px -10px rgba(255,159,69,.65),inset 0 1px 0 rgba(255,255,255,.35)}
+.tbtn-ic{width:22px;height:22px;display:grid;place-items:center;border-radius:8px;background:rgba(0,0,0,.22)}
+.tbtn-ic svg{width:15px;height:15px}
+.tbtn-body{display:flex;flex-direction:column;gap:1px;width:100%}
+.tbtn-body b{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;opacity:.95}
+.tbtn-pay{font-family:var(--mono);font-size:19px;font-weight:800;line-height:1.1;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+.tbtn-sub{font-size:9.5px;opacity:.85;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tbtn-edge{position:absolute;top:8px;right:8px;font-size:8px;font-weight:900;letter-spacing:1.2px;padding:3px 6px;border-radius:999px;background:#fff;color:#06100c;opacity:0;transform:scale(.7);transition:all .2s}
+.tbtn.edge-hot{box-shadow:0 0 0 2px #fff,0 0 26px 2px rgba(255,255,255,.35),0 12px 30px -8px currentColor;animation:edgePulse 1.2s ease-in-out infinite}
+.tbtn.edge-hot .tbtn-edge{opacity:1;transform:scale(1)}
+@keyframes edgePulse{50%{filter:brightness(1.18)}}
+.tbtn-spin{position:absolute;inset:0;display:none;place-items:center;background:rgba(5,8,14,.55);backdrop-filter:blur(2px)}
+.tbtn-spin::after{content:'';width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .6s linear infinite}
+.tbtn.is-busy{pointer-events:none}.tbtn.is-busy .tbtn-spin{display:grid}
+/* ── EDGE ENGINE CARD ── */
+.edge-sec{background:linear-gradient(180deg,rgba(139,123,255,.07),transparent)}
+.edge-title{display:flex;align-items:center;gap:8px}
+.edge-title .sp{flex:1}
+.edge-pill{font-size:10px;font-weight:800;letter-spacing:1.2px;padding:4px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border2);color:var(--muted)}
+.edge-pill.up{background:rgba(76,201,240,.16);border-color:var(--cyan);color:var(--cyan)}
+.edge-pill.dn{background:rgba(255,159,69,.16);border-color:var(--lower);color:var(--lower)}
+.edge-ibtn{background:none;border:1px solid var(--border2);color:var(--muted);border-radius:8px;width:24px;height:24px;cursor:pointer;font-size:12px}
+.edge-bar{position:relative;height:10px;border-radius:99px;background:var(--bg);border:1px solid var(--border);margin:6px 0 4px;overflow:hidden}
+.edge-bar::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--border2)}
+.edge-bar-fill{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:99px;opacity:.9;transition:width .35s}
+.edge-bar-fill.up{background:linear-gradient(90deg,var(--accent),var(--cyan))}.edge-bar-fill.dn{background:linear-gradient(90deg,var(--lower),#ff6a86)}
+.edge-bar-fill.dn{left:auto;right:50%}
+.trade-btns .tbtn{margin-top:0}
+.edge-score{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.edge-score b{font-size:15px;color:var(--text)}
+.edge-meta,.edge-lab{display:grid;gap:4px;margin-top:8px;font-size:10.5px}
+.edge-meta div,.edge-lab div{display:flex;justify-content:space-between;gap:8px;color:var(--muted)}
+.edge-meta b,.edge-lab b{color:var(--text);font-family:var(--mono);font-weight:600;text-align:right}
+.edge-meta .why,.edge-lab .why{display:block;color:var(--amber);font-size:10px;line-height:1.4}
+.r-trending{color:var(--cyan)!important}.r-choppy{color:var(--amber)!important}.edge-lab b.g{color:var(--green)}.edge-lab b.r{color:var(--red)}
+.edge-actions{display:flex;gap:6px;margin-top:9px}
+.edge-actions button{flex:1;font-size:10.5px;font-weight:700;padding:8px 6px;border-radius:10px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);cursor:pointer;transition:all .15s}
+.edge-actions button:hover{border-color:var(--accent)}
+.edge-cfg,.edge-lab{display:none;padding:9px;margin-top:8px;border:1px dashed var(--border2);border-radius:11px}
+.edge-cfg.open,.edge-lab.open{display:grid}
+.edge-cfg label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--muted)}
+.edge-cfg select{background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:8px;padding:4px 6px;font-size:11px}
+.edge-note{font-size:9.5px;color:var(--dim);margin-top:8px;line-height:1.45}
+/* open contracts + toasts */
+.open-contract{border-radius:14px;border:1px solid var(--border);background:var(--surface2);position:relative;overflow:hidden}
+.open-contract.is-win{box-shadow:inset 3px 0 0 var(--green)}.open-contract.is-loss{box-shadow:inset 3px 0 0 var(--red)}
+.oc-prog{border-radius:99px;overflow:hidden}.oc-prog-fill{background:linear-gradient(90deg,var(--accent),var(--cyan))!important;transition:width .8s linear}
+.toast{border-radius:14px!important;backdrop-filter:blur(14px)!important;box-shadow:0 14px 34px -12px rgba(0,0,0,.7);max-width:300px!important;font-weight:600}
+/* chart chrome */
+.chart-toolbar{background:color-mix(in srgb,var(--surface) 82%,transparent);border-bottom:1px solid var(--border)}
+.tb-btn{border-radius:9px!important}.tb-btn.on{background:rgba(139,123,255,.18)!important;color:var(--text)!important;box-shadow:inset 0 0 0 1px var(--accent)}
+.live-price-tag{border-radius:10px!important;font-family:var(--mono)}
+.right-panel{background:var(--surface);border-left:1px solid var(--border)}
+.rtab.active{box-shadow:inset 0 -2px 0 var(--accent);color:var(--text)}
+.auto-btn{border-radius:14px!important;margin-top:8px}
+/* credit — lives at the very bottom of the sidebar, below the sticky trade buttons: never over the chart, never over a button */
+.credit{flex:none;padding:7px 10px 8px;border-top:1px solid var(--border);background:var(--surface);text-align:center;font-size:9px;line-height:1.5;color:var(--muted);letter-spacing:.2px}
+.credit b{color:var(--text);font-weight:700;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.credit a{color:var(--cyan);text-decoration:none}.credit a:hover{text-decoration:underline}
+.credit span{display:block}.credit .credit-l{text-transform:none;font-weight:600}
+/* login polish */
+.login-wrap{border-radius:30px!important;background:linear-gradient(160deg,rgba(24,30,56,.72),rgba(8,12,24,.82))!important;border-color:rgba(139,123,255,.35)!important}
+.login-logo .brand{background:linear-gradient(90deg,#c9c2ff,#7be4ff)!important;-webkit-background-clip:text!important;background-clip:text!important}
+#loginScreen{background:radial-gradient(circle at 15% 20%,rgba(139,123,255,.28),transparent 45%),radial-gradient(circle at 85% 15%,rgba(76,201,240,.20),transparent 46%),radial-gradient(circle at 50% 100%,rgba(29,233,166,.10),transparent 50%),linear-gradient(160deg,#04060d,#070b18 55%,#03050a)!important}
+.login-btn{background:linear-gradient(135deg,var(--accent),var(--accent2))!important;color:#05070d!important;box-shadow:0 12px 30px -8px rgba(139,123,255,.6)!important}
+.login-remember{display:flex;align-items:center;gap:8px;margin:-6px 0 16px;font-size:12px;color:rgba(214,246,240,.75)}
+.login-remember input{width:auto!important;margin:0!important;padding:0!important}
+.login-credit{margin-top:18px;font-size:10px;text-align:center;color:rgba(200,215,240,.6);line-height:1.6}
+.login-credit a{color:#8fe3ff;text-decoration:none}
+@media (max-width:900px){.tbtn{min-height:84px}.tbtn-pay{font-size:22px}.credit{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){.tbtn,.tbtn::after,.edge-bar-fill{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 
@@ -1512,9 +1652,11 @@ body:not(.guest) .t-in,body.guest .t-out{display:none}
     <input type="password" id="apiToken" placeholder="pat_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
     <label>App ID</label>
     <input type="text" id="appIdInput" placeholder="Your registered App ID from developers.deriv.com" autocomplete="off" style="margin-bottom:22px;">
+    <label class="login-remember"><input type="checkbox" id="staySigned"> Keep me signed in on this device (stores the token locally)</label>
     <button class="login-btn" id="loginBtn">Connect & Authenticate</button>
     <div class="login-spinner" id="loginSpinner">Connecting to Deriv API…</div>
     <div class="login-err" id="loginErr"></div>
+    <div class="login-credit"><b>PROUDLY Built BY Willys Emeje Wafula</b><br>Email: <a href="mailto:emeje0@icloud.com">emeje0@icloud.com</a> / <a href="mailto:emeje@tuta.io">emeje@tuta.io</a></div>
     <div class="login-note">Generate a PAT at <b>app.deriv.com → Account Settings → API Token</b><br>Register your App ID at <b>developers.deriv.com</b><br>Required scopes: Read · Trade · Payments</div>
   </div>
 </div>
@@ -1551,7 +1693,7 @@ body:not(.guest) .t-in,body.guest .t-out{display:none}
       <div class="topbar-div"></div>
       <div class="conn-status">
         <div class="conn-dot" id="connDot"></div>
-        <span id="connStatus">Live</span>
+        <span id="connStatus">Live</span><span id="connLat" class="conn-lat"></span>
       </div>
       <button class="theme-toggle" id="themeToggle" title="Toggle light/dark mode">☀</button>
       <button class="logout-btn" id="logoutBtn">Logout</button>
@@ -1610,6 +1752,23 @@ body:not(.guest) .t-in,body.guest .t-out{display:none}
             </select>
             <input class="dur-input" id="durVal" type="number" value="5" min="1" max="365">
           </div>
+          <div class="dur-chips" id="durChips"></div>
+          <div class="dur-info" id="durInfo"></div>
+        </div>
+
+        <!-- Edge Engine -->
+        <div class="sec edge-sec" id="edgeSection">
+          <div class="sec-title edge-title"><span>Edge Engine</span><span class="sp"></span><span class="edge-pill" id="edgePill">WARMING UP</span><button class="edge-ibtn" id="edgeCfgBtn" title="Settings">⚙</button></div>
+          <div class="edge-score"><span>Score</span><b id="edgeScoreVal">—</b></div>
+          <div class="edge-bar"><div class="edge-bar-fill" id="edgeBarFill"></div></div>
+          <div class="edge-meta" id="edgeMeta">Collecting ticks…</div>
+          <div class="edge-cfg" id="edgeCfg">
+            <label>Strictness <select id="edgePreset"></select></label>
+            <label>Auto-calibrate drift <input type="checkbox" id="edgeCalib"></label>
+          </div>
+          <div class="edge-actions"><button id="edgeApplyBtn" type="button">Set barriers</button><button id="edgeLabBtn" type="button">Edge Lab</button></div>
+          <div class="edge-lab" id="edgeLab"></div>
+          <div class="edge-note">Statistical read of recent ticks vs Deriv's own implied odds. It flags when the maths is in your favour — it cannot make a coin-flip market profitable. Prove it on demo first.</div>
         </div>
 
         <!-- Stake -->
@@ -1682,11 +1841,7 @@ body:not(.guest) .t-in,body.guest .t-out{display:none}
                 <button class="barrier-step" id="barrierIncHigher">+</button>
               </div>
               <div class="bp-row" id="barrierPresetsHigher" style="margin-top:5px;"></div>
-              <button id="hlBtnHigher" onclick="placeTrade('up')" style="width:100%;margin-top:8px;background:rgba(56,189,248,.10);border:1.5px solid var(--cyan);border-radius:7px;padding:8px 6px;text-align:center;cursor:pointer;transition:background .15s,transform .1s;" onmousedown="this.style.transform='scale(.97)'" onmouseup="this.style.transform=''">
-                <div style="font-size:9px;letter-spacing:1.2px;color:var(--cyan);font-weight:800;text-transform:uppercase;margin-bottom:4px;">▲ Higher</div>
-                <div style="font-family:var(--mono);font-size:16px;font-weight:800;color:var(--cyan);line-height:1;" id="hlPayoutHigher">—</div>
-                <div style="font-size:9px;color:var(--muted);margin-top:3px;" id="hlProfitHigher">loading…</div>
-              </button>
+              <button type="button" id="hlBtnHigher" class="tbtn tbtn-hi" onclick="placeTrade('up')"><span class="tbtn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></span><span class="tbtn-body"><b>Higher</b><span class="tbtn-pay" id="hlPayoutHigher">—</span><span class="tbtn-sub" id="hlProfitHigher">loading…</span></span><span class="tbtn-edge">EDGE</span><span class="tbtn-spin"></span></button>
               <div class="barrier-info" id="barrierInfoHigher" style="margin-top:4px;"></div>
             </div>
 
@@ -1705,11 +1860,7 @@ body:not(.guest) .t-in,body.guest .t-out{display:none}
                 <button class="barrier-step" id="barrierIncLower">+</button>
               </div>
               <div class="bp-row" id="barrierPresetsLower" style="margin-top:5px;"></div>
-              <button id="hlBtnLower" onclick="placeTrade('down')" style="width:100%;margin-top:8px;background:rgba(251,146,60,.10);border:1.5px solid var(--lower);border-radius:7px;padding:8px 6px;text-align:center;cursor:pointer;transition:background .15s,transform .1s;" onmousedown="this.style.transform='scale(.97)'" onmouseup="this.style.transform=''">
-                <div style="font-size:9px;letter-spacing:1.2px;color:var(--lower);font-weight:800;text-transform:uppercase;margin-bottom:4px;">▼ Lower</div>
-                <div style="font-family:var(--mono);font-size:16px;font-weight:800;color:var(--lower);line-height:1;" id="hlPayoutLower">—</div>
-                <div style="font-size:9px;color:var(--muted);margin-top:3px;" id="hlProfitLower">loading…</div>
-              </button>
+              <button type="button" id="hlBtnLower" class="tbtn tbtn-lo" onclick="placeTrade('down')"><span class="tbtn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10M17 9v8H9"/></svg></span><span class="tbtn-body"><b>Lower</b><span class="tbtn-pay" id="hlPayoutLower">—</span><span class="tbtn-sub" id="hlProfitLower">loading…</span></span><span class="tbtn-edge">EDGE</span><span class="tbtn-spin"></span></button>
               <div class="barrier-info" id="barrierInfoLower" style="margin-top:4px;"></div>
             </div>
 
@@ -1733,6 +1884,8 @@ body:not(.guest) .t-in,body.guest .t-out{display:none}
           </div>
         </div>
       </div>
+
+    <div class="credit" id="creditBar"><span><b>PROUDLY Built BY Willys Emeje Wafula</b></span><span>Email: <a href="mailto:emeje0@icloud.com">emeje0@icloud.com</a> / <a href="mailto:emeje@tuta.io">emeje@tuta.io</a></span></div>
 
     </div><!-- /sidebar -->
 
@@ -3917,10 +4070,10 @@ const IND_GROUP_ORDER_NEW = ['Moving averages', 'Bands & channels', 'Trend', 'Mo
 /* ═════════════════════════ THEMES / HELPERS ═════════════════════════ */
 const THEMES = {
   dark: {
-    bg: '#0b0e11', grid: 'rgba(255,255,255,0.05)', gridV: 'rgba(255,255,255,0.032)',
+    bg: '#070b12', grid: 'rgba(255,255,255,0.045)', gridV: 'rgba(255,255,255,0.032)',
     text: '#8a94a3', strong: '#eaecef', axisLine: 'rgba(255,255,255,0.10)', sep: 'rgba(255,255,255,0.10)',
-    up: '#2ebd85', down: '#f6465d', line: '#38bdf8',
-    cross: 'rgba(160,172,188,0.6)', tagBg: '#2b3139', tagFg: '#eaecef', water: 'rgba(255,255,255,0.04)',
+    up: '#1de9a6', down: '#ff5271', line: '#4cc9f0',
+    cross: 'rgba(160,172,188,0.6)', tagBg: '#1a2333', tagFg: '#eaf0fb', water: 'rgba(255,255,255,0.04)',
     barrierFg: '#06090d'
   },
   light: {
@@ -3931,9 +4084,9 @@ const THEMES = {
     barrierFg: '#ffffff'
   }
 };
-const FONT_MONO = "500 11px 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace";
-const FONT_MONO_S = "500 10px 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace";
-const FONT_SANS_BIG = "700 46px 'IBM Plex Sans', system-ui, sans-serif";
+const FONT_MONO = "500 11px 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
+const FONT_MONO_S = "500 10px 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
+const FONT_SANS_BIG = "700 46px 'Inter', system-ui, sans-serif";
 
 function hexRgba(hex, a) {
   if (!hex) return 'rgba(128,128,128,' + a + ')';
@@ -4730,10 +4883,10 @@ class ProChart {
     ctx.fillStyle = this.T.water; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = FONT_SANS_BIG;
     const cy = p.top + p.h / 2;
-    let fs = 46; while (ctx.measureText(this.meta.symbol).width > this.plotW * 0.7 && fs > 18) { fs -= 4; ctx.font = '700 ' + fs + "px 'IBM Plex Sans', system-ui, sans-serif"; }
+    let fs = 46; while (ctx.measureText(this.meta.symbol).width > this.plotW * 0.7 && fs > 18) { fs -= 4; ctx.font = '700 ' + fs + "px 'Inter', system-ui, sans-serif"; }
     ctx.fillText(this.meta.symbol, this.plotW / 2, cy - 8);
     const g = this.meta.granularity, gl = g === 0 ? 'Tick' : g < 3600 ? (g / 60) + 'm' : g < 86400 ? (g / 3600) + 'H' : '1D';
-    ctx.font = "600 15px 'IBM Plex Sans', system-ui, sans-serif";
+    ctx.font = "600 15px 'Inter', system-ui, sans-serif";
     ctx.fillText(gl, this.plotW / 2, cy + fs * 0.62);
     ctx.restore();
   }
@@ -5027,7 +5180,7 @@ class ProChart {
     ctx.fillStyle = T.axisLine; ctx.fillRect(0, y0, W, 1);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const t of tt) {
-      ctx.font = t.major ? "700 11px 'IBM Plex Mono', ui-monospace, monospace" : FONT_MONO;
+      ctx.font = t.major ? "700 11px 'JetBrains Mono', ui-monospace, monospace" : FONT_MONO;
       ctx.fillStyle = t.major ? T.strong : T.text;
       ctx.fillText(t.label, t.x, y0 + this.axisH / 2 + 1);
     }
@@ -5689,6 +5842,129 @@ Object.assign(ProChart.prototype, {
 
 ProChart.prototype._drawCloud = function (A, B, stA, stB, a, b, Y) { const ctx = this.ctx; let i = a; while (i <= b) { while (i <= b && !(isNum(A[i]) && isNum(B[i]))) i++; if (i > b) break; const s = i, sg = A[i] >= B[i]; ctx.beginPath(); for (; i <= b && isNum(A[i]) && isNum(B[i]) && ((A[i] >= B[i]) === sg); i++) { const x = this.xOf(i); if (i === s) ctx.moveTo(x, Y(A[i])); else ctx.lineTo(x, Y(A[i])); } for (let j = i - 1; j >= s; j--) ctx.lineTo(this.xOf(j), Y(B[j])); ctx.closePath(); ctx.fillStyle = hexRgba(sg ? stA.color : (stB ? stB.color : stA.color), 0.16); ctx.fill(); } };
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   WILLYS EDGE SUITE — entry analytics built for Higher/Lower & tick contracts
+   One shared maths core (EdgeCore) feeds both the chart indicators below and the live Edge Engine panel,
+   so what you see on the chart is exactly what the engine acts on.
+   Honest by design: these are probabilistic tools, not guarantees. Every signal is judged against the
+   payout Deriv actually quotes (break-even win-rate = stake / payout) before it is called an "edge".
+   ═══════════════════════════════════════════════════════════════════════════ */
+const EdgeCore = (function () {
+  const th = Math.tanh, sqrt = Math.sqrt;
+  const PRESETS = {                                  // premium sensitivity presets
+    conservative: { label: 'Conservative', minScore: 66, minEdge: 0.040, minER: 0.30, cooldown: 14 },
+    balanced:     { label: 'Balanced',     minScore: 50, minEdge: 0.025, minER: 0.20, cooldown: 8 },
+    aggressive:   { label: 'Aggressive',   minScore: 36, minEdge: 0.012, minER: 0.10, cooldown: 4 }
+  };
+  // per-step volatility: blend of an EWMA (reacts) and a long window (stable)
+  function sigma1(p, i) {
+    const W = Math.min(120, i); if (W < 8) return 0;
+    let e = 0, s = 0; const lam = 0.94;
+    for (let k = i - W + 1; k <= i; k++) { const d = p[k] - p[k - 1]; e = lam * e + (1 - lam) * d * d; s += d * d; }
+    return 0.6 * sqrt(e) + 0.4 * sqrt(s / W);
+  }
+  // Confluence score in [-100, +100] at index i. + = Higher bias, − = Lower bias.
+  //  trend leg  : net move over Lt / Ls steps in σ units (what a random walk would NOT do)
+  //  fade leg   : stretch from the Lx-mean and run exhaustion (what tends to snap back in choppy regimes)
+  //  regime gate: Kaufman efficiency ratio blends the two legs (trending → follow, choppy → fade)
+  function score(p, i, cfg) {
+    cfg = cfg || {};
+    const Lt = cfg.Lt || 40, Ls = cfg.Ls || 8, Lx = cfg.Lx || 50, Le = cfg.Le || 30;
+    if (i < Math.max(Lt, Lx, Le) + 2) return null;
+    const s1 = sigma1(p, i); if (!(s1 > 0)) return null;
+    const zT = (p[i] - p[i - Lt]) / (s1 * sqrt(Lt)), zM = (p[i] - p[i - Ls]) / (s1 * sqrt(Ls));
+    let path = 0; for (let k = i - Le + 1; k <= i; k++) path += Math.abs(p[k] - p[k - 1]);
+    const er = path > 0 ? Math.abs(p[i] - p[i - Le]) / path : 0;
+    let mean = 0; for (let k = i - Lx + 1; k <= i; k++) mean += p[k]; mean /= Lx;
+    const zX = (p[i] - mean) / (s1 * sqrt(Lx) * 0.8);
+    let run = 0, dir = 0;
+    for (let k = i; k > 0; k--) { const d = p[k] - p[k - 1]; if (d === 0) continue; const sg = d > 0 ? 1 : -1; if (!dir) dir = sg; if (sg !== dir) break; run++; }
+    const Ct = th(zT / 2), Cm = th(zM / 2), Cx = -th(zX / 2.5), Cr = run >= 4 ? -dir * Math.min(1, (run - 3) / 5) : 0;
+    const gate = Math.max(0, Math.min(1, (er - 0.16) / 0.30));
+    const sTrend = 0.62 * Ct + 0.38 * Cm, sFade = 0.65 * Cx + 0.35 * Cr;
+    return { S: 100 * (gate * sTrend + (1 - gate) * sFade), sTrend: 100 * sTrend, sFade: 100 * sFade, er, gate, s1, zT, zM, zX, run: dir * run };
+  }
+  const regime = er => er >= 0.40 ? 'TRENDING' : er <= 0.20 ? 'CHOPPY' : 'MIXED';
+  // standard normal CDF (Abramowitz–Stegun 7.1.26)
+  function Phi(x) { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; }
+  return { PRESETS, sigma1, score, regime, Phi };
+})();
+
+const WG = 'Willys H/L Edge Suite';
+def({ id: 'abb', name: 'Aegis Barrier Bands (ABB)', short: 'ABB', group: WG, pane: false, aka: ['Aegis', 'barrier bands', 'expected move'],
+  desc: 'Expected-move envelope scaled to YOUR contract horizon. Inner band = 1σ, outer band = 2σ of the move likely before expiry — so a Higher/Lower barrier placed inside the inner band is a high-probability / low-payout bet, outside the outer band a long shot.',
+  inputs: [II('horizon', 'Horizon (bars to expiry)', 5, 1, 300), IF('k1', 'Inner band (σ)', 1, 0.2, 4, 0.1), IF('k2', 'Outer band (σ)', 2, 0.5, 6, 0.1), II('len', 'Centre length', 20, 2, 300)],
+  outputs: [outLine('u2', '+Outer', '#f59e0b', 1, [4, 3]), outLine('u1', '+Inner', '#38bdf8', 1.3), outLine('mid', 'Centre', '#94a3b8', 1),
+            outLine('l1', '−Inner', '#38bdf8', 1.3), outLine('l2', '−Outer', '#f59e0b', 1, [4, 3])],
+  fills: [{ a: 'u1', b: 'l1' }],
+  calc: (bars, p) => {
+    const c = pick(bars, 'close'), n = c.length, mid = ema(c, p.len), h = Math.sqrt(p.horizon);
+    const o = { u2: nul(n), u1: nul(n), mid: nul(n), l1: nul(n), l2: nul(n) };
+    for (let i = 10; i < n; i++) { const s = EdgeCore.sigma1(c, i) * h; if (!isNum(mid[i]) || !(s > 0)) continue;
+      o.mid[i] = mid[i]; o.u1[i] = mid[i] + p.k1 * s; o.l1[i] = mid[i] - p.k1 * s; o.u2[i] = mid[i] + p.k2 * s; o.l2[i] = mid[i] - p.k2 * s; }
+    return o;
+  }, title: p => `ABB ${p.horizon} ${p.k1}/${p.k2}` });
+
+def({ id: 'pmi', name: 'Pulse Momentum Index (PMI)', short: 'PMI', group: WG, pane: true, aka: ['Pulse', 'momentum index'],
+  desc: 'Volatility-normalised momentum on a −100…+100 scale: the net move over a fast and a slow window measured in σ, blended. Beyond ±60 the move is statistically stretched; zero-line crosses mark momentum turning.',
+  inputs: [II('fast', 'Fast window', 8, 2, 100), II('slow', 'Slow window', 40, 5, 300), II('smooth', 'Smoothing', 2, 1, 30)],
+  outputs: [{ k: 'pmi', n: 'PMI', t: 'hist', hm: 'ao', color: '#22d3a0', color2: '#fb7185' }, outLine('sig', 'Smoothed', '#fde047', 1.4)],
+  scale: { min: -100, max: 100, zero: true, levels: [-60, -30, 30, 60] },
+  calc: (bars, p) => {
+    const c = pick(bars, 'close'), n = c.length, raw = nul(n);
+    for (let i = Math.max(p.slow, p.fast) + 2; i < n; i++) { const s1 = EdgeCore.sigma1(c, i); if (!(s1 > 0)) continue;
+      raw[i] = 100 * (0.38 * Math.tanh((c[i] - c[i - p.fast]) / (s1 * Math.sqrt(p.fast)) / 2) + 0.62 * Math.tanh((c[i] - c[i - p.slow]) / (s1 * Math.sqrt(p.slow)) / 2)); }
+    return { pmi: raw, sig: ema(raw, p.smooth) };
+  }, title: p => `PMI ${p.fast}/${p.slow}` });
+
+def({ id: 'rrd', name: 'Regime Radar (RRD)', short: 'RRD', group: WG, pane: true, aka: ['Regime', 'efficiency ratio'],
+  desc: 'Tells you WHICH playbook is live. Efficiency ratio 0…1: above 0.40 the market is trending (follow momentum / buy the barrier on the trend side), below 0.20 it is choppy (fade stretches / favour wide barriers).',
+  inputs: [II('len', 'Window', 30, 5, 200), IF('trend', 'Trending above', 0.4, 0.2, 0.9, 0.05), IF('chop', 'Choppy below', 0.2, 0.05, 0.5, 0.05)],
+  outputs: [{ k: 'er', n: 'Efficiency', t: 'hist', hm: 'ao', color: '#38bdf8', color2: '#f59e0b' }, outLine('sm', 'Smoothed', '#e2e8f0', 1.3)],
+  scale: { min: 0, max: 1, levels: [0.2, 0.4] },
+  calc: (bars, p) => {
+    const c = pick(bars, 'close'), n = c.length, er = nul(n);
+    for (let i = p.len; i < n; i++) { let path = 0; for (let k = i - p.len + 1; k <= i; k++) path += Math.abs(c[k] - c[k - 1]); er[i] = path > 0 ? Math.abs(c[i] - c[i - p.len]) / path : 0; }
+    return { er, sm: ema(er, 5) };
+  }, title: p => `RRD ${p.len}` });
+
+def({ id: 'xcn', name: 'Exhaustion Counter (XCN)', short: 'XCN', group: WG, pane: true, aka: ['exhaustion', 'run length'],
+  desc: 'Counts consecutive same-direction steps (signed bars) and flags a reversal watch when a long run coincides with price stretched from its mean — the classic snap-back set-up for short Higher/Lower expiries.',
+  inputs: [II('minRun', 'Min run to flag', 5, 3, 15), IF('minZ', 'Min stretch (σ)', 1.5, 0.5, 4, 0.1), II('mean', 'Mean length', 50, 10, 300)],
+  outputs: [{ k: 'run', n: 'Run', t: 'hist', hm: 'ao', color: '#22d3a0', color2: '#fb7185' }, outMarks('rev', 'Reversal watch', '#22d3a0', '#fb7185')],
+  scale: { zero: true, levels: [-5, 5] },
+  calc: (bars, p) => {
+    const c = pick(bars, 'close'), n = c.length, run = nul(n), rev = [];
+    for (let i = p.mean + 2; i < n; i++) {
+      const s = EdgeCore.score(c, i, { Lx: p.mean }); if (!s) continue; run[i] = s.run;
+      if (Math.abs(s.run) >= p.minRun && Math.abs(s.zX) >= p.minZ && (i === n - 1 || Math.abs(run[i + 1] || 0) <= Math.abs(s.run))) {
+        const next = i + 1 < n ? (c[i + 1] - c[i]) : 0; if (Math.abs(s.run) === p.minRun || i === n - 1 || Math.sign(next) !== Math.sign(s.run)) rev.push(MK(i, s.run, s.run > 0 ? 'L▼' : 'H▲', s.run > 0 ? -1 : 1, s.run > 0 ? 'b' : 'a', 'lbl'));
+      }
+    }
+    return { run, rev };
+  }, title: p => `XCN ${p.minRun}` });
+
+def({ id: 'ces', name: 'Confluence Edge Score (CES)', short: 'CES', group: WG, pane: true, aka: ['Edge score', 'Willys score', 'entry signal'],
+  desc: 'The flagship. Fuses momentum, mean-stretch, run-exhaustion and the market regime into one −100…+100 score and prints H▲ / L▼ entries only when the score crosses your preset threshold with the regime filter satisfied. Presets: Conservative (rare, selective), Balanced, Aggressive (more signals, lower quality).',
+  inputs: [IS('preset', 'Sensitivity preset', 'balanced', [['conservative', 'Conservative'], ['balanced', 'Balanced'], ['aggressive', 'Aggressive']]),
+           II('thr', 'Custom threshold (0 = preset)', 0, 0, 95), II('lt', 'Trend window', 40, 10, 200), II('ls', 'Impulse window', 8, 3, 60), II('lx', 'Stretch window', 50, 10, 300),
+           II('cool', 'Cooldown bars (0 = preset)', 0, 0, 100), IB('regime', 'Require regime filter', true)],
+  outputs: [{ k: 'ces', n: 'Edge score', t: 'hist', hm: 'ao', color: '#22d3a0', color2: '#fb7185' }, outLine('ema', 'Trend of score', '#fde047', 1.3), outMarks('ent', 'Entries', '#22d3a0', '#fb7185')],
+  scale: { min: -100, max: 100, zero: true, levels: [-50, 50] },
+  calc: (bars, p) => {
+    const c = pick(bars, 'close'), n = c.length, S = nul(n), ent = [], pr = EdgeCore.PRESETS[p.preset] || EdgeCore.PRESETS.balanced;
+    const thr = p.thr || pr.minScore, cool = p.cool || pr.cooldown; let last = -1e9, prev = 0;
+    for (let i = 0; i < n; i++) {
+      const s = EdgeCore.score(c, i, { Lt: p.lt, Ls: p.ls, Lx: p.lx }); if (!s) continue; S[i] = s.S;
+      const crossed = Math.abs(s.S) >= thr && Math.abs(prev) < thr, okRegime = !p.regime || s.er >= pr.minER || Math.abs(s.S) >= thr + 18;
+      if (crossed && okRegime && i - last >= cool) { ent.push(MK(i, s.S, s.S > 0 ? 'H▲' : 'L▼', s.S > 0 ? 1 : -1, s.S > 0 ? 'a' : 'b', 'lbl')); last = i; }
+      prev = s.S;
+    }
+    return { ces: S, ema: ema(S, 6), ent };
+  }, title: p => `CES ${p.preset[0].toUpperCase() + p.preset.slice(1)}` });
+IND_GROUP_ORDER.unshift(WG);
+ProChart.EdgeCore = EdgeCore;
 ProChart.IND = IND;
 ProChart.IND_GROUP_ORDER = IND_GROUP_ORDER;
 ProChart.SRC_OPTS = SRC_OPTS;
@@ -5854,7 +6130,7 @@ function updateCatTabs() {
 function releaseListSub(sym) { const id = listSubs[sym]; if (id && id !== true) send({ forget: id }); delete listSubs[sym]; }
 function syncListSubs() {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
-  const want = new Set(listVisible.filter(s => s !== selectedMarket.symbol).slice(0, 30));
+  const want = new Set(listVisible.concat(TAPE_SYMS).filter(s => s !== selectedMarket.symbol).slice(0, 36));
   Object.keys(listSubs).forEach(s => { if (!want.has(s)) releaseListSub(s); });
   want.forEach(s => { if (!(s in listSubs)) { listSubs[s] = true; send({ ticks: s, subscribe: 1 }); } });
 }
@@ -5932,101 +6208,297 @@ function renderMarketList(cat, filter = '') {
 // ═══════════════════════════════════════════════════════════
 // WEBSOCKET
 // ═══════════════════════════════════════════════════════════
-// ── Deriv API v2 Auth: REST (accounts → OTP) → WebSocket ─────────────────
+// ═══════════════════════════════════════════════════════════
+// DERIV CONNECTION MANAGER — REST → OTP → WebSocket, self-healing
+// ═══════════════════════════════════════════════════════════
+// Why the old layer stalled, and what this replaces it with:
+//  • no keep-alive: a socket could go silent without firing onclose → now a 8s ping + 1s liveness watchdog
+//    force-reconnect after ~18s of silence (and instantly on tab-wake / network-back)
+//  • one reconnect attempt, then dead → now unlimited retries with exponential backoff + jitter, fresh OTP every try
+//    (an OTP is single-use and lives 120s, so it can never be reused)
+//  • no request budget: Deriv allows 80 proposal/buy/poc calls per minute → every call now goes through a rate
+//    limiter with priority for buy/sell and de-duplication of queued quotes
+//  • proposal streams were "forgotten" with the wrong id and leaked → forget_all:'proposal' (see requestLiveProposal)
+//  • reconnect left proposals / contracts / list prices un-subscribed → restoreSession() re-establishes everything
 const DERIV_API_BASE = 'https://api.derivws.com';
+const PUBLIC_WS_URL  = 'wss://api.derivws.com/trading/v1/options/ws/public';
 let derivAppId = '';
 let derivAccountId = '';
 
-async function fetchDerivAccounts(pat, appId) {
-  const r = await fetch(`${DERIV_API_BASE}/trading/v1/options/accounts`, {
-    method: 'GET',
-    headers: {
-      'Authorization': `Bearer ${pat}`,
-      'Deriv-App-ID': appId,
-      'Content-Type': 'application/json'
+class DerivApiError extends Error {
+  constructor(msg, status, code) { super(msg); this.status = status || 0; this.code = code || ''; }
+}
+async function derivRest(path, method, pat, appId, timeoutMs) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs || 9000);
+  try {
+    const r = await fetch(DERIV_API_BASE + path, {
+      method, signal: ctl.signal,
+      headers: { 'Authorization': `Bearer ${pat}`, 'Deriv-App-ID': appId, 'Content-Type': 'application/json' }
+    });
+    if (!r.ok) {
+      const body = await r.json().catch(() => ({}));
+      const er = body && body.errors && body.errors[0];
+      throw new DerivApiError((er && er.message) || `HTTP ${r.status}`, r.status, er && er.code);
     }
-  });
-  if (!r.ok) {
-    const body = await r.json().catch(()=>({}));
-    throw new Error('Accounts fetch failed: ' + (body?.errors?.[0]?.message || `HTTP ${r.status}`));
+    return await r.json();
+  } catch (e) {
+    if (e instanceof DerivApiError) throw e;
+    if (e && e.name === 'AbortError') throw new DerivApiError('request timed out', 0, 'timeout');
+    throw new DerivApiError((e && e.message) || 'network error', 0, 'network');
+  } finally { clearTimeout(timer); }
+}
+async function withRetry(fn, tries) {          // retry only transient failures (network / timeout / 5xx / 429)
+  let last;
+  for (let i = 0; i < (tries || 2); i++) {
+    try { return await fn(); } catch (e) {
+      last = e;
+      const transient = !e.status || e.status >= 500 || e.status === 429;
+      if (!transient || i === (tries || 2) - 1) throw e;
+      await new Promise(r => setTimeout(r, 350 * (i + 1)));
+    }
   }
-  const data = await r.json();
-  const accounts = data?.data || [];
-  if (!accounts.length) throw new Error('No Options trading accounts found for this token.');
+  throw last;
+}
+async function fetchDerivAccounts(pat, appId) {
+  let data;
+  try { data = await withRetry(() => derivRest('/trading/v1/options/accounts', 'GET', pat, appId, 10000), 2); }
+  catch (e) { throw new DerivApiError('Accounts fetch failed: ' + e.message, e.status, e.code); }
+  const accounts = (data && data.data) || [];
+  if (!accounts.length) throw new DerivApiError('No Options trading accounts found for this token.', 0, 'noacct');
   return accounts;
 }
-
 async function fetchOTP(pat, appId, accountId) {
-  const r = await fetch(`${DERIV_API_BASE}/trading/v1/options/accounts/${accountId}/otp`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${pat}`,
-      'Deriv-App-ID': appId,
-      'Content-Type': 'application/json'
-    }
-  });
-  if (!r.ok) {
-    const body = await r.json().catch(()=>({}));
-    throw new Error('OTP request failed: ' + (body?.errors?.[0]?.message || `HTTP ${r.status}`));
-  }
-  const data = await r.json();
-  const wsUrl = data?.data?.url;
-  if (!wsUrl) throw new Error('OTP response did not contain a WebSocket URL.');
+  let data;
+  try { data = await withRetry(() => derivRest(`/trading/v1/options/accounts/${accountId}/otp`, 'POST', pat, appId, 9000), 2); }
+  catch (e) { throw new DerivApiError('OTP request failed: ' + e.message, e.status, e.code); }
+  const wsUrl = data && data.data && data.data.url;
+  if (!wsUrl) throw new DerivApiError('OTP response did not contain a WebSocket URL.');
   return wsUrl;
 }
 
-function connectWS(wsUrl) {
-  return new Promise((resolve, reject) => {
-    if (ws) { try { ws.onclose = null; ws.close(); } catch(e) {} ws = null; } /*[GUEST] old socket must not trigger a reconnect*/
-    let settled = false;
-    const done = (fn, val) => { if (!settled) { settled = true; fn(val); } };
-    const timeout = setTimeout(() => done(reject, 'Connection timed out.'), 15000);
-    try { ws = new WebSocket(wsUrl); } catch(e) { clearTimeout(timeout); return reject('Invalid WebSocket URL.'); }
-    ws.onopen = () => {
-      clearTimeout(timeout);
-      ws.onmessage = (ev) => { let m; try{m=JSON.parse(ev.data);}catch(err){return;} handleMessage(m); };
-      if (!window.__guest) { updateBalanceUI(); send({ balance: 1, subscribe: 1 }); } // [GUEST] public feed has no balance
-      done(resolve, { loginid: derivAccountId });
-    };
-    ws.onerror = () => { clearTimeout(timeout); done(reject, 'WebSocket connection failed.'); };
-    ws.onclose = (ev) => {
-      clearTimeout(timeout);
-      if (!settled) done(reject, `Connection closed (${ev.code}).`);
-      try { document.getElementById('connDot').className = 'conn-dot off'; document.getElementById('connStatus').textContent = 'Disconnected'; } catch(e) {}
-      if (window.__guest) { if (window.__guestReconnect) window.__guestReconnect(ev.target); return; } // [GUEST] reconnect to the public feed
-      if (apiToken && derivAppId && document.getElementById('app').style.display !== 'none') {
-        setTimeout(async () => {
-          try { document.getElementById('connStatus').textContent = 'Reconnecting…'; } catch(e) {}
-          try {
-            const wsUrl2 = await fetchOTP(apiToken, derivAppId, derivAccountId);
-            await connectWS(wsUrl2);
-            subscribeToMarket(selectedMarket.symbol);
-            send({ balance: 1, subscribe: 1 });
-            subscribeTickerTapeBackground(); // re-subscribe background ticker symbols — these were lost on disconnect and never restored before this fix
-            resubscribeOpenContracts(); // same problem, same fix: contracts opened before the drop were also silently losing their update stream and getting stuck in Open forever
-            showToast('⟳ Reconnected to Deriv', 'info');
-          } catch(e) {
-            setTimeout(() => { try { document.getElementById('connStatus').textContent = 'Disconnected'; } catch(err) {} }, 3000);
-          }
-        }, 3000);
-      }
-    };
-  });
-}
+const Conn = (function () {
+  const $ = id => document.getElementById(id);
+  const st = {
+    sock: null, mode: 'guest', state: 'idle', wanted: true, connecting: false,
+    tries: 0, rtt: null, lastRx: 0, lastPingAt: 0, pingSentAt: 0, bufSince: 0,
+    hb: null, rcTimer: null, drainTimer: null, penaltyUntil: 0, lastAuthWarn: 0, offsetMs: 0, lastTimeSync: 0,
+    queue: [], stamps: { trade: [], gen: [], port: [] }, blockedUntil: { trade: 0, gen: 0, port: 0 }
+  };
+  // Deriv limits (per minute): proposal/poc/buy/sell 80 · portfolio/statement 30 · everything else 220. ping/forget exempt.
+  const CAP = { trade: { soft: 58, hard: 78 }, gen: { soft: 185, hard: 215 }, port: { soft: 22, hard: 28 } };
+  const bucketOf = o => {
+    if (o.ping !== undefined || o.forget !== undefined || o.forget_all !== undefined) return null;
+    if (o.proposal !== undefined || o.proposal_open_contract !== undefined || o.buy !== undefined || o.sell !== undefined) return 'trade';
+    if (o.portfolio !== undefined || o.profit_table !== undefined || o.statement !== undefined) return 'port';
+    return 'gen';
+  };
+  const used = b => { const a = st.stamps[b], now = Date.now(); while (a.length && now - a[0] > 60000) a.shift(); return a.length; };
 
-// Full auth flow: PAT → REST accounts → OTP → WebSocket
+  /* ── status UI ── */
+  function paint() {
+    const dot = $('connDot'), lab = $('connStatus'), lat = $('connLat');
+    const S = st.state;
+    if (dot) dot.className = 'conn-dot' + (S === 'open' ? '' : S === 'stale' || S === 'connecting' ? ' stale' : ' off');
+    if (lab) lab.textContent = S === 'open' ? (st.mode === 'guest' ? 'Live · guest' : 'Live') : S === 'stale' ? 'Syncing…' : S === 'connecting' ? 'Connecting…' : S === 'offline' ? 'Offline' : 'Reconnecting…';
+    if (lat) {
+      if (S === 'open' && st.rtt != null) { lat.textContent = st.rtt + ' ms'; lat.className = 'conn-lat ' + (st.rtt < 180 ? 'good' : st.rtt < 450 ? 'ok' : 'bad'); }
+      else { lat.textContent = ''; lat.className = 'conn-lat'; }
+    }
+  }
+  function setState(s) { if (st.state !== s) { st.state = s; paint(); } }
+
+  /* ── raw send + rate limiter ── */
+  function rawSend(o) {
+    const s = st.sock;
+    if (s && s.readyState === 1) { try { s.send(JSON.stringify(o)); return true; } catch (e) { return false; } }
+    return false;
+  }
+  function send(obj, opt) {
+    opt = opt || {};
+    if (obj.req_id == null) obj.req_id = reqId++;
+    const b = bucketOf(obj);
+    if (!b) {                                              // exempt calls
+      if (obj.forget_all !== undefined) st.queue = st.queue.filter(q => q.obj.proposal === undefined);  // a queued quote for a forgotten stream is garbage
+      rawSend(obj); return obj.req_id;
+    }
+    const prio = opt.priority || obj.buy !== undefined || obj.sell !== undefined;
+    const now = Date.now(), lim = prio ? CAP[b].hard : CAP[b].soft;
+    if (!st.sock || st.sock.readyState !== 1) return obj.req_id;   // restoreSession() re-issues all subscriptions after a reconnect
+    if (prio || (used(b) < lim && now >= st.blockedUntil[b] && !st.queue.some(q => q.b === b))) {
+      st.stamps[b].push(now); rawSend(obj); return obj.req_id;
+    }
+    const key = opt.key || null;                            // coalesce: only the newest request per key is worth sending
+    if (key) st.queue = st.queue.filter(q => q.key !== key);
+    st.queue.push({ obj, b, key });
+    if (!st.drainTimer) st.drainTimer = setInterval(drain, 250);
+    return obj.req_id;
+  }
+  function drain() {
+    const now = Date.now();
+    for (let i = 0; i < st.queue.length; i++) {
+      const q = st.queue[i];
+      if (used(q.b) < CAP[q.b].soft && now >= st.blockedUntil[q.b]) {
+        st.queue.splice(i, 1); i--;
+        st.stamps[q.b].push(now); rawSend(q.obj);
+      }
+    }
+    if (!st.queue.length) { clearInterval(st.drainTimer); st.drainTimer = null; }
+  }
+  function noteRateLimit(msgType) {
+    const b = bucketOf({ [msgType || 'x']: 1 }) || 'gen';
+    st.blockedUntil[b] = Date.now() + 5000;
+  }
+
+  /* ── socket lifecycle ── */
+  function openSocket(url, ms) {
+    return new Promise((res, rej) => {
+      let s;
+      try { s = new WebSocket(url); } catch (e) { return rej(new DerivApiError('Invalid WebSocket URL.', 0, 'url')); }
+      const t = setTimeout(() => { try { s.onopen = s.onerror = s.onclose = null; s.close(); } catch (e) {} rej(new DerivApiError('Connection timed out.', 0, 'timeout')); }, ms || 10000);
+      s.onopen = () => { clearTimeout(t); s.onerror = s.onclose = null; res(s); };
+      s.onerror = () => { clearTimeout(t); try { s.close(); } catch (e) {} rej(new DerivApiError('WebSocket connection failed.', 0, 'ws')); };
+      s.onclose = ev => { clearTimeout(t); rej(new DerivApiError(`Connection closed (${ev.code}).`, 0, 'closed')); };
+    });
+  }
+  function detach(s) { if (!s) return; s.onmessage = s.onclose = s.onerror = s.onopen = null; try { s.close(1000); } catch (e) {} }
+  function activate(sock, mode) {
+    const old = st.sock;
+    st.sock = sock; st.mode = mode; ws = sock;
+    sock.onmessage = ev => {
+      if (st.sock !== sock) return;
+      st.lastRx = Date.now();
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.msg_type === 'ping') { st.rtt = Math.max(1, Date.now() - st.pingSentAt); if (st.state === 'stale') setState('open'); paint(); return; }
+      try { handleMessage(m); } catch (e) { console.error('[msg]', m && m.msg_type, e); }
+    };
+    sock.onerror = () => {};
+    sock.onclose = ev => { if (st.sock !== sock) return; st.sock = null; ws = null; stopHeartbeat(); st.tries = 0; scheduleReconnect('closed (' + ev.code + ')', true); };
+    if (old && old !== sock) detach(old);
+    st.lastRx = Date.now(); st.tries = 0; st.queue = []; st.lastPingAt = Date.now() - 6500;
+    setState('open'); startHeartbeat();
+  }
+  function startHeartbeat() { stopHeartbeat(); st.hb = setInterval(tick, 1000); }
+  function stopHeartbeat() { clearInterval(st.hb); st.hb = null; }
+  function tick() {
+    const s = st.sock, now = Date.now();
+    if (!s) return;
+    if (s.readyState !== 1) { forceReconnect('socket not open'); return; }
+    if (now - st.lastPingAt >= 8000) { st.lastPingAt = now; st.pingSentAt = now; rawSend({ ping: 1 }); }
+    if (now - st.lastTimeSync > 300000 && st.mode) { st.lastTimeSync = now; rawSend({ time: 1 }); }
+    const idle = now - st.lastRx, limit = document.hidden ? 70000 : 18000;
+    if (idle > limit) { forceReconnect('no data for ' + Math.round(idle / 1000) + 's'); return; }
+    if (idle > 9000 && st.state === 'open') setState('stale');
+    if (s.bufferedAmount > 0) { if (!st.bufSince) st.bufSince = now; else if (now - st.bufSince > 6000) { forceReconnect('send buffer stuck'); return; } } else st.bufSince = 0;
+  }
+  function forceReconnect(reason) {
+    const s = st.sock;
+    if (s) { detach(s); }
+    st.sock = null; ws = null; stopHeartbeat(); st.tries = 0;
+    if (!st.wanted) return;
+    scheduleReconnect(reason, true);
+  }
+  function scheduleReconnect(reason, fast) {
+    if (!st.wanted) return;
+    clearTimeout(st.rcTimer);
+    const n = st.tries++;
+    let d = (fast && n === 0) ? 120 : Math.min(15000, 450 * Math.pow(2, n - (fast ? 1 : 0)));
+    d *= 0.8 + Math.random() * 0.4;
+    if (st.penaltyUntil > Date.now()) d = Math.max(d, st.penaltyUntil - Date.now());
+    setState(navigator.onLine === false ? 'offline' : 'reconnecting');
+    console.info('[conn] reconnect in', Math.round(d), 'ms —', reason);
+    st.rcTimer = setTimeout(reconnectNow, d);
+  }
+  async function reconnectNow() {
+    if (!st.wanted || st.connecting) return;
+    if (navigator.onLine === false) { scheduleReconnect('offline'); return; }
+    st.connecting = true;
+    const mode = st.mode;
+    try {
+      const url = mode === 'auth' ? await fetchOTP(apiToken, derivAppId, derivAccountId) : PUBLIC_WS_URL;
+      const sock = await openSocket(url, 10000);
+      if (!st.wanted || st.mode !== mode || st.sock) { detach(sock); return; }   // superseded by a login / account switch while we were connecting
+      activate(sock, mode);
+      restoreSession(true);
+    } catch (e) {
+      if (mode === 'auth' && e && (e.status === 401 || e.status === 403)) { authLost(e); return; }
+      if (e && e.status === 429) st.penaltyUntil = Date.now() + 10000;
+      scheduleReconnect(e && e.message || 'failed');
+    } finally { st.connecting = false; }
+  }
+  function authLost(e) {
+    st.tries = 0;
+    try { showToast('Session expired — please log in again', 'warn'); } catch (x) {}
+    if (typeof window.__sessionLost === 'function') window.__sessionLost(e && e.message);
+  }
+  function probe(why) {                                       // tab woke up / network came back: verify the link NOW
+    if (!st.wanted) return;
+    const s = st.sock;
+    if (!s || s.readyState !== 1) { if (!st.connecting) { clearTimeout(st.rcTimer); st.tries = 0; scheduleReconnect(why, true); } return; }
+    st.pingSentAt = Date.now(); rawSend({ ping: 1 });
+    const before = st.lastRx;
+    setTimeout(() => { if (st.sock === s && st.lastRx <= before) forceReconnect(why + ': no pong'); }, 3500);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) probe('tab visible'); });
+  addEventListener('online', () => { st.penaltyUntil = 0; probe('network back'); });
+  addEventListener('offline', () => setState('offline'));
+  addEventListener('pageshow', e => { if (e.persisted) probe('page restored'); });
+
+  /* ── public API ── */
+  async function openGuest() {
+    st.wanted = true; st.mode = 'guest'; clearTimeout(st.rcTimer); setState('connecting');
+    if (st.connecting) return;
+    st.connecting = true;
+    try {
+      const sock = await openSocket(PUBLIC_WS_URL, 10000);
+      if (st.mode !== 'guest' || st.sock) { detach(sock); return; }
+      activate(sock, 'guest'); restoreSession(false);
+    } catch (e) { scheduleReconnect(e && e.message || 'failed'); }
+    finally { st.connecting = false; }
+  }
+  async function adopt(url, mode) {                           // swap in a fresh socket; the old one is only closed once the new one is up
+    st.wanted = true; clearTimeout(st.rcTimer);
+    const sock = await openSocket(url, 10000);
+    activate(sock, mode);
+  }
+  function stop() { st.wanted = false; clearTimeout(st.rcTimer); stopHeartbeat(); const s = st.sock; st.sock = null; ws = null; st.queue = []; detach(s); setState('idle'); }
+  function syncTime() { st.lastTimeSync = Date.now(); rawSend({ time: 1 }); }
+  function onTime(sec) { if (isFinite(sec)) st.offsetMs = sec * 1000 + (st.rtt || 0) / 2 - Date.now(); }
+  function authProblem(text) {                                // an auth-ish error on a live auth socket: re-handshake once in a while
+    if (st.mode !== 'auth' || Date.now() - st.lastAuthWarn < 30000) return;
+    st.lastAuthWarn = Date.now(); forceReconnect('auth: ' + text);
+  }
+  return {
+    send, openGuest, adopt, stop, probe, syncTime, onTime, noteRateLimit, authProblem,
+    reconnect: forceReconnect, paint,
+    mode: () => st.mode, state: () => st.state, rtt: () => st.rtt,
+    serverNow: () => Date.now() + st.offsetMs,
+    isOpen: () => !!(st.sock && st.sock.readyState === 1),
+    usage: () => ({ trade: used('trade'), gen: used('gen'), queued: st.queue.length })
+  };
+})();
+function send(obj, opt) { return Conn.send(obj, opt); }
+function connectWS() { throw new Error('connectWS() was replaced by Conn — see the connection manager'); }
+
+// Full auth flow: PAT → REST accounts (+ speculative OTP) → WebSocket swap
 async function connectDeriv(pat, appId) {
   derivAppId = appId;
-  const accounts = await fetchDerivAccounts(pat, appId);
+  let lastDemo = null; try { lastDemo = localStorage.getItem('dsp-last-demo-acct'); } catch (e) {}
+  // The OTP call only needs an account id. If we know the demo account used last time, request its OTP IN PARALLEL with
+  // the account list instead of after it — one network round-trip less on every login.
+  const accP = fetchDerivAccounts(pat, appId);
+  const specP = lastDemo ? fetchOTP(pat, appId, lastDemo).then(u => ({ id: lastDemo, url: u }), () => null) : Promise.resolve(null);
+  const accounts = await accP;
   allAccounts = accounts;
-  // Prefer demo/virtual account; fall back to first
+  // Prefer demo/virtual account; fall back to first (unchanged safety default)
   const acct = accounts.find(a => /demo|virtual|vr/i.test(String(a.account_id || a.account_type || ''))) || accounts[0];
-  derivAccountId = acct.account_id || acct.id;
-  loginId = derivAccountId;
+  const id = acct.account_id || acct.id;
+  const spec = await specP;
+  const wsUrl = (spec && spec.id === id) ? spec.url : await fetchOTP(pat, appId, id);
+  derivAccountId = id; loginId = id;
   currency = acct.currency || 'USD';
   balance = acct.balance ?? 0;
-  const wsUrl = await fetchOTP(pat, appId, derivAccountId);
-  await connectWS(wsUrl);
+  await Conn.adopt(wsUrl, 'auth');
+  try { if (isDemo(acct)) localStorage.setItem('dsp-last-demo-acct', id); } catch (e) {}
   renderAccountSwitcher();
 }
 
@@ -6077,49 +6549,118 @@ function renderAccountSwitcher() {
   });
 }
 
+// ─── session (re)build ─────────────────────────────────────────────────────
+// A fresh socket knows nothing: every subscription id from the old one is dead. This is the ONE place that rebuilds
+// ticks, history, list prices, balance, open-contract streams and live quotes after any (re)connect.
+function resetSessionData() {
+  priceHistory = []; ohlcBars = []; ohlcCurrent = null; signalHistory = []; candle1mData = []; currentCandle1m = null;
+  chartOhlcBars = []; chartOhlcCurrent = null; lastSignal = null; lastAnalysisTime = 0; atrHistory = [];
+  currentDecayEpisode = null; decayEpisodeHistory = [];
+  try { hideEntryBanner(); lastEntryAnnounceDir = null; lastEntryAnnounceTime = 0; } catch (e) {}
+}
+function restoreSession(isReconnect) {
+  currentTickSubscriptionId = null;
+  liveProposalSubId = liveProposalSubIdCall = liveProposalSubIdPut = liveProposalSubIdRfPut = null;
+  latestProposal = { rf: {}, rfPut: {}, call: {}, put: {} };
+  Object.keys(listSubs).forEach(k => delete listSubs[k]);
+  if (!window.__appInited) { initApp(); }
+  else { subscribeToMarket(selectedMarket.symbol, !!isReconnect); }
+  subscribeTickerTapeBackground();
+  if (!window.__guest) { send({ balance: 1, subscribe: 1 }); reconcileContracts(isReconnect); }
+  if (tradeType === 'hl') requestContractsFor(selectedMarket.symbol, true);
+  requestLiveProposal(80);
+  Conn.syncTime();
+  if (isReconnect) showToast('⟳ Reconnected to Deriv', 'info');
+  if (window.__applyTheme && !isReconnect) window.__applyTheme(window.__currentTheme());
+}
+// A drop ends every server stream, including the per-contract updates each open trade relied on.
+function reconcileContracts(isReconnect) {
+  Object.keys(openContracts).forEach(id => send({ proposal_open_contract: 1, contract_id: +id, subscribe: 1 }));
+  // If a buy was in flight when the link died we cannot know whether it executed — ask the server instead of guessing.
+  if (isReconnect && (buyInFlight || pendingBuyMeta)) send({ portfolio: 1 });
+}
+function handlePortfolio(p) {
+  if (!pendingBuyMeta || !pendingBuyMeta.sentAt) return;
+  const list = (p && p.contracts) || [];
+  const known = new Set(Object.keys(openContracts).concat(tradeHistory.map(t => String(t.id))));
+  const cand = list.filter(c => !known.has(String(c.contract_id)) && (+c.date_start || 0) * 1000 >= pendingBuyMeta.sentAt - 10000)
+                   .sort((a, b) => (+b.date_start || 0) - (+a.date_start || 0));
+  if (!cand.length) {
+    buyInFlight = false; clearTimeout(window._buyLockTimeout); pendingBuyMeta = null; setBuyBusy(false);
+    showToast('Last order was not executed — you can trade again', 'warn'); return;
+  }
+  const c = cand[0];
+  showToast('Recovered an order placed during the disconnect', 'info');
+  handleBuyResponse({ buy: { contract_id: c.contract_id, buy_price: c.buy_price, payout: c.payout, start_time: c.date_start } });
+  send({ proposal_open_contract: 1, contract_id: +c.contract_id, subscribe: 1 });
+}
+
+// ─── account switch: bring the new socket up first, only then drop the old one ──
 async function switchAccount(newAccountId) {
   const list = document.getElementById('acctList');
-  if (list) list.innerHTML = '<div class="acct-switching">Switching account\u2026</div>';
+  if (list) list.innerHTML = '<div class="acct-switching">Switching account…</div>';
   closeAcctDropdown();
-
   if (autoTradeEnabled) { autoTradeEnabled = false; autoTradeArmed = false; updateAutoTraderUI(); }
-
   try {
-    if (ws) { try { ws.onclose = null; ws.close(); } catch(e){} ws = null; }
-
-    const acct = allAccounts.find(a => (a.account_id||a.id) === newAccountId);
-    derivAccountId = newAccountId;
-    loginId = newAccountId;
-    currency = acct?.currency || 'USD';
-    balance = acct?.balance ?? 0;
-
-    const wsUrl = await fetchOTP(apiToken, derivAppId, derivAccountId);
-    await connectWS(wsUrl);
-
-    priceHistory = []; ohlcBars = []; ohlcCurrent = null; signalHistory = [];
-    candle1mData = []; currentCandle1m = null;
-    chartOhlcBars = []; chartOhlcCurrent = null;
-    lastSignal = null; lastAnalysisTime = 0;
-    atrHistory = [];
-    currentDecayEpisode = null; decayEpisodeHistory = [];
+    const acct = allAccounts.find(a => (a.account_id || a.id) === newAccountId);
+    const wsUrl = await fetchOTP(apiToken, derivAppId, newAccountId);
+    await Conn.adopt(wsUrl, 'auth');
+    derivAccountId = newAccountId; loginId = newAccountId;
+    currency = acct?.currency || 'USD'; balance = acct?.balance ?? 0;
+    resetSessionData();
     openContracts = {}; liveProposalSubId = null;
-    stats = { wins:0, losses:0, totalProfit:0, totalTrades:0, winStreak:0, currentStreak:0 };
+    stats = { wins: 0, losses: 0, totalProfit: 0, totalTrades: 0, winStreak: 0, currentStreak: 0 };
     resetRiskSession();
-    hideEntryBanner(); lastEntryAnnounceDir = null; lastEntryAnnounceTime = 0;
-
-    subscribeToMarket(selectedMarket.symbol);
-    send({ balance: 1, subscribe: 1 });
-    subscribeTickerTapeBackground();
-    updateBalanceUI();
-    renderRightPanel();
-    updateRiskUI();
-    renderAccountSwitcher();
-
+    restoreSession(false);
+    updateBalanceUI(); renderRightPanel(); updateRiskUI(); renderAccountSwitcher();
     const demo = isDemo(acct || {});
-    showToast('\u2713 Switched to ' + (demo ? 'Demo' : 'Real') + ' account: ' + newAccountId, 'info');
-  } catch(err) {
+    try { if (demo) localStorage.setItem('dsp-last-demo-acct', newAccountId); } catch (e) {}
+    showToast('✓ Switched to ' + (demo ? 'Demo' : 'Real') + ' account: ' + newAccountId, 'info');
+  } catch (err) {
     showToast('Account switch failed: ' + (err?.message || err), 'warn');
     renderAccountSwitcher();
+  }
+}
+
+// ─── inbound messages ──────────────────────────────────────────────────────
+const _toastGate = {};
+function toastOnce(key, msg, type, gapMs) {
+  const n = Date.now(); if (n - (_toastGate[key] || 0) < (gapMs || 6000)) return;
+  _toastGate[key] = n; showToast(msg, type || 'warn');
+}
+function onApiError(msg) {
+  const er = msg.error || {}, code = String(er.code || ''), text = String(er.message || code), t = msg.msg_type;
+  if (/rate.?limit/i.test(code) || /rate limit|too many request/i.test(text)) {
+    Conn.noteRateLimit(t); toastOnce('rate', 'Deriv rate limit reached — requests are being paced automatically', 'warn', 15000); return;
+  }
+  if (t === 'forget' || t === 'forget_all' || t === 'ping' || t === 'time') return;
+  if (t === 'buy') {
+    buyInFlight = false; clearTimeout(window._buyLockTimeout); setBuyBusy(false);
+    if (typeof retryBuyAfterError === 'function' && retryBuyAfterError(er)) return;
+    pendingBuyMeta = null;
+    showToast('Trade failed: ' + text, 'warn'); return;
+  }
+  if (t === 'proposal') { handleProposalError(msg); return; }
+  if (t === 'contracts_for') { handleContractsForError(msg); return; }
+  if ((t === 'candles' || t === 'history') && msg.echo_req && msg.echo_req.ticks_history === selectedMarket.symbol) {
+    toastOnce('hist', 'No chart data for ' + selectedMarket.name + ' — ' + text, 'warn', 10000); return;
+  }
+  if (/authoriz|invalid.?token|session|expired/i.test(code + ' ' + text) && Conn.mode() === 'auth') Conn.authProblem(text);
+}
+function handleMessage(msg) {
+  if (msg.error) { onApiError(msg); return; }
+  switch (msg.msg_type) {
+    case 'balance':    balance = msg.balance.balance; currency = msg.balance.currency; updateBalanceUI(); break;
+    case 'tick':       handleTick(msg.tick); break;
+    case 'buy':        handleBuyResponse(msg); break;
+    case 'proposal_open_contract': handleContractUpdate(msg.proposal_open_contract); break;
+    case 'contracts_for': handleContractsFor(msg.contracts_for, msg.echo_req && msg.echo_req.contracts_for); break;
+    case 'proposal':   handleProposal(msg.proposal, msg.req_id, msg.echo_req); break;
+    case 'candles':    handleHistoricalCandles(msg); break;
+    case 'history':    handleHistoricalTicks(msg); break;
+    case 'active_symbols': ingestActiveSymbols(msg.active_symbols); break;
+    case 'portfolio':  handlePortfolio(msg.portfolio); break;
+    case 'time':       Conn.onTime(msg.time); break;
   }
 }
 
@@ -6127,111 +6668,306 @@ function closeAcctDropdown() {
   document.getElementById('acctSwitcher')?.classList.remove('open');
 }
 
-function send(obj) {
-  if (!obj.req_id) obj.req_id=reqId++;
-  if (ws && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify(obj));
-  return obj.req_id;
-}
 
-function handleMessage(msg) {
-  if (msg.error) {
-    const code = msg.error.code || '';
-    if (msg.msg_type === 'buy') {
-      // This path — not handleBuyResponse's own error branch — is what actually
-      // runs on a rejected buy, since this function returns before the switch
-      // below ever calls handleBuyResponse. Clear both flags here or a rejected
-      // trade (insufficient balance, expired proposal, market closed, etc.)
-      // leaves the buy buttons permanently locked and pendingBuyMeta stale for
-      // the next successful trade.
-      buyInFlight = false; pendingBuyMeta = null; clearTimeout(window._buyLockTimeout);
-      showToast('Trade failed: ' + msg.error.message, 'warn');
-    } else if (msg.msg_type === 'proposal' && code !== 'ProposalNotReady' && !window.__guest) {
-      showToast('Proposal error: ' + msg.error.message, 'warn');
-    } else if ((msg.msg_type === 'candles' || msg.msg_type === 'history') && msg.echo_req && msg.echo_req.ticks_history === selectedMarket.symbol) {
-      showToast('No chart data for ' + selectedMarket.name + ' — ' + msg.error.message, 'warn');
-    }
-    return;
-  }
-  switch(msg.msg_type) {
-    case 'balance':    balance=msg.balance.balance; currency=msg.balance.currency; updateBalanceUI(); break;
-    case 'tick':       handleTick(msg.tick); break;
-    case 'buy':        handleBuyResponse(msg); break;
-    case 'proposal_open_contract': handleContractUpdate(msg.proposal_open_contract); break;
-    case 'contracts_for': handleContractsFor(msg.contracts_for,msg.echo_req&&msg.echo_req.contracts_for); break;
-    case 'proposal':   handleProposal(msg.proposal,msg.req_id); break;
-    case 'candles':     handleHistoricalCandles(msg); break;
-    case 'history':     handleHistoricalTicks(msg); break;
-    case 'active_symbols': ingestActiveSymbols(msg.active_symbols); break;
-  }
-}
 
 // ═══════════════════════════════════════════════════════════
 // BARRIER
 // ═══════════════════════════════════════════════════════════
-function requestContractsFor(sym) {
-  if (contractsForCache[sym]) { applyContractsFor(sym,contractsForCache[sym]); return; }
-  send({contracts_for:sym,currency:currency||'USD',landing_company:'svg',product_type:'basic'});
+// ═══════════════════════════════════════════════════════════
+// HIGHER / LOWER + TICK-TRADING ENGINE  (aligned with the Deriv options API)
+// ═══════════════════════════════════════════════════════════
+// • contract rules come from contracts_for (per market): which duration families exist (ticks / intraday / daily), their
+//   min–max, and the contract types — nothing is hard-coded, so the UI can never offer a duration Deriv will refuse
+// • barriers: signed relative strings ("+0.50") for < 24h, absolute prices for ≥ 24h on non-synthetics, never more
+//   decimals than the market's pip, and an automatic, bounded fit if Deriv rejects the distance
+// • quotes are matched to the exact stake + barrier + duration they were requested for before a buy-by-id is allowed;
+//   anything else is bought by parameters so you can never be filled on a stale quote
+const HLR = { rules: {}, cfLegacy: {}, useCallPut: false, fit: { sig: '', n: 0 } };
+const DUR_MULT = { s: 1, m: 60, h: 3600, d: 86400 };
+const SYNTH_RE = /^(R_|1HZ|BOOM|CRASH|stpRNG|JD\d|RDBEAR|RDBULL)/;
+const $id = id => document.getElementById(id);
+
+function parseDurTok(s) {
+  const m = /^\s*(\d+)\s*([smhdt])\s*$/i.exec(String(s == null ? '' : s)); if (!m) return null;
+  const v = +m[1], u = m[2].toLowerCase();
+  return { v, u, sec: u === 't' ? null : v * DUR_MULT[u] };
+}
+function fmtSecDur(sec) {
+  if (sec % 86400 === 0 && sec >= 86400) return { v: sec / 86400, u: 'd' };
+  if (sec % 3600 === 0) return { v: sec / 3600, u: 'h' };
+  if (sec % 60 === 0) return { v: sec / 60, u: 'm' };
+  return { v: sec, u: 's' };
+}
+function ingestRules(sym, data) {
+  const out = { hl: {}, rf: {} }; let n = 0;
+  ((data && data.available) || []).forEach(c => {
+    const ct = c.contract_type; if (!ct) return;
+    if (c.contract_category && c.contract_category !== 'callput') return;
+    const hl = ct === 'HIGHER' || ct === 'LOWER' || c.barrier_category === 'euro_non_atm' || ((ct === 'CALL' || ct === 'PUT') && Number(c.barriers) >= 1);
+    const rf = !hl && (ct === 'CALL' || ct === 'PUT' || ct === 'CALLE' || ct === 'PUTE');
+    if (!hl && !rf) return;
+    const mn = parseDurTok(c.min_contract_duration), mx = parseDurTok(c.max_contract_duration); if (!mn || !mx) return;
+    const exp = c.expiry_type || (mn.u === 't' ? 'tick' : mn.u === 'd' ? 'daily' : 'intraday');
+    const conv = p => exp === 'tick' ? p.v : exp === 'daily' ? (p.u === 'd' ? p.v : p.sec / 86400) : (p.sec != null ? p.sec : p.v);
+    const slot = out[hl ? 'hl' : 'rf'][exp] || (out[hl ? 'hl' : 'rf'][exp] = { min: Infinity, max: 0 });
+    slot.min = Math.min(slot.min, conv(mn)); slot.max = Math.max(slot.max, conv(mx)); n++;
+  });
+  if (n) HLR.rules[sym] = out;
+  return n > 0;
+}
+// → { ok:true } or { ok:false, msg, fix:{v,u}|null }
+HLR.check = function (sym, kind, v, u) {
+  const R = HLR.rules[sym], K = R && R[kind];
+  if (!K || !Object.keys(K).length) return { ok: true };
+  const tk = K.tick, it = K.intraday, dl = K.daily, lbl = kind === 'hl' ? 'Higher/Lower' : 'Rise/Fall';
+  const firstOther = () => it ? fmtSecDur(it.min) : dl ? { v: dl.min, u: 'd' } : null;
+  if (u === 't') {
+    if (!tk) { const fb = firstOther(); return { ok: false, msg: `${lbl} has no tick durations on this market (min ${fb ? fb.v + fb.u : '—'})`, fix: fb }; }
+    if (v < tk.min) return { ok: false, msg: `${lbl} minimum is ${tk.min} ticks`, fix: { v: tk.min, u: 't' } };
+    if (v > tk.max) return { ok: false, msg: `${lbl} maximum is ${tk.max} ticks`, fix: { v: tk.max, u: 't' } };
+    return { ok: true };
+  }
+  const sec = v * DUR_MULT[u];
+  if (u === 'd') {
+    if (dl) { if (v < dl.min) return { ok: false, msg: `Minimum is ${dl.min} day(s)`, fix: { v: dl.min, u: 'd' } }; if (v > dl.max) return { ok: false, msg: `Maximum is ${dl.max} days`, fix: { v: dl.max, u: 'd' } }; return { ok: true }; }
+    if (it && sec <= it.max) return { ok: true };
+    if (it) return { ok: false, msg: `Maximum is ${fmtSecDur(it.max).v}${fmtSecDur(it.max).u}`, fix: fmtSecDur(it.max) };
+    return { ok: false, msg: 'Day contracts not offered', fix: firstOther() };
+  }
+  if (it) {
+    if (sec < it.min) return { ok: false, msg: `${lbl} minimum is ${fmtSecDur(it.min).v}${fmtSecDur(it.min).u}`, fix: fmtSecDur(it.min) };
+    if (sec > it.max) return { ok: false, msg: `${lbl} maximum is ${fmtSecDur(it.max).v}${fmtSecDur(it.max).u}`, fix: fmtSecDur(it.max) };
+    return { ok: true };
+  }
+  const fb = tk ? { v: tk.min, u: 't' } : dl ? { v: dl.min, u: 'd' } : null;
+  return { ok: false, msg: `${lbl} has no minute/second durations here`, fix: fb };
+};
+const durKind = () => tradeType === 'hl' ? 'hl' : 'rf';
+const durNow = () => ({ v: parseInt($id('durVal').value) || 1, u: $id('durType').value });
+const durSecNow = () => { const d = durNow(); return d.u === 't' ? null : d.v * DUR_MULT[d.u]; };
+const durSig = () => { const d = durNow(); return d.v + d.u; };
+
+// Validate the duration box against Deriv's rules for this market; fixes it in place. Returns {ok, fixed}
+function validateDuration(announce) {
+  const vEl = $id('durVal'), uEl = $id('durType'); if (!vEl || !selectedMarket) return { ok: true, fixed: false };
+  const d = durNow(), r = HLR.check(selectedMarket.symbol, durKind(), d.v, d.u);
+  let fixed = false;
+  if (!r.ok) {
+    if (r.fix) { vEl.value = r.fix.v; uEl.value = r.fix.u; fixed = true; if (announce) showToast('⏱ ' + r.msg + ' → set to ' + r.fix.v + r.fix.u, 'info'); }
+    else if (announce) showToast('⏱ ' + r.msg, 'warn');
+  }
+  refreshDurationUI();
+  return { ok: r.ok || !!r.fix, fixed };
+}
+function refreshDurationUI() {
+  const sym = selectedMarket.symbol, kind = durKind(), uEl = $id('durType'), vEl = $id('durVal'); if (!uEl) return;
+  const R = HLR.rules[sym], K = R && R[kind], has = K && Object.keys(K).length;
+  const allowed = u => { if (!has) return true; const test = u === 't' ? 1 : 1; return HLR.check(sym, kind, test, u).ok || (u !== 't' && probeUnit(u)); };
+  function probeUnit(u) { for (const v of [1, 2, 3, 5, 10, 15, 30, 60, 90, 120]) { if (HLR.check(sym, kind, v, u).ok) return true; } return false; }
+  [...uEl.options].forEach(o => {
+    const ok = !has || (o.value === 't' ? !!K.tick : o.value === 'd' ? (!!K.daily || (K.intraday && K.intraday.max >= 86400)) : probeUnit(o.value));
+    o.disabled = !ok; o.title = ok ? '' : 'Not offered for ' + (kind === 'hl' ? 'Higher/Lower' : 'Rise/Fall') + ' on this market';
+  });
+  // numeric bounds for the current unit
+  const u = uEl.value; let mn = 1, mx = 365;
+  if (has) {
+    if (u === 't' && K.tick) { mn = K.tick.min; mx = K.tick.max; }
+    else if (K.intraday && u !== 't' && u !== 'd') { mn = Math.max(1, Math.ceil(K.intraday.min / DUR_MULT[u])); mx = Math.max(mn, Math.floor(K.intraday.max / DUR_MULT[u])); }
+    else if (u === 'd') { mn = K.daily ? K.daily.min : 1; mx = K.daily ? K.daily.max : Math.max(1, Math.floor((K.intraday ? K.intraday.max : 86400) / 86400)); }
+  }
+  vEl.min = mn; vEl.max = mx;
+  // quick chips
+  const chips = $id('durChips');
+  if (chips) {
+    const cand = [[1, 't'], [3, 't'], [5, 't'], [10, 't'], [15, 's'], [30, 's'], [45, 's'], [1, 'm'], [2, 'm'], [3, 'm'], [5, 'm'], [15, 'm'], [1, 'h'], [1, 'd']];
+    const cur = durSig(), list = cand.filter(([v, un]) => HLR.check(sym, kind, v, un).ok).slice(0, 9);
+    chips.innerHTML = list.map(([v, un]) => `<button type="button" class="dchip${cur === v + un ? ' on' : ''}" data-v="${v}" data-u="${un}">${v}${un}</button>`).join('');
+  }
+  const info = $id('durInfo');
+  if (info) {
+    if (!has) info.textContent = '';
+    else {
+      const parts = [];
+      parts.push('Ticks ' + (K.tick ? `${K.tick.min}–${K.tick.max}` : '✗'));
+      if (K.intraday) { const a = fmtSecDur(K.intraday.min), b = fmtSecDur(K.intraday.max); parts.push(`Time ${a.v}${a.u}–${b.v}${b.u}`); }
+      if (K.daily) parts.push(`Days ${K.daily.min}–${K.daily.max}`);
+      info.textContent = (kind === 'hl' ? 'H/L · ' : 'R/F · ') + parts.join(' · ');
+    }
+  }
 }
 
-function handleContractsFor(data,sym) {
-  if (!data||!sym) return;
-  contractsForCache[sym]=data;
-  if (sym===selectedMarket.symbol&&tradeType==='hl') applyContractsFor(sym,data);
+// ─── contracts_for ─────────────────────────────────────────────────────────
+function requestContractsFor(sym, force) {
+  if (!force && contractsForCache[sym]) { applyContractsFor(sym, contractsForCache[sym]); return; }
+  if (HLR.cfLegacy[sym]) send({ contracts_for: sym, currency: currency || 'USD', landing_company: 'svg', product_type: 'basic' });
+  else send({ contracts_for: sym });
+}
+function handleContractsForError(msg) {
+  const sym = msg.echo_req && msg.echo_req.contracts_for;
+  if (sym && !HLR.cfLegacy[sym]) { HLR.cfLegacy[sym] = true; requestContractsFor(sym, true); }   // one retry with the legacy parameters
+}
+function handleContractsFor(data, sym) {
+  if (!data || !sym) return;
+  contractsForCache[sym] = data; ingestRules(sym, data);
+  if (sym === selectedMarket.symbol) {
+    if (tradeType === 'hl') applyContractsFor(sym, data);
+    validateDuration(true); requestLiveProposal(0);
+  }
+}
+function applyContractsFor(sym, data) {
+  const [step, decs] = getSymbolPipSize(sym);
+  // sensible starting distance: ~0.5σ of the move expected over the chosen duration, else 5 pips
+  let off = step * 5;
+  try { const s = window.EdgeUI && EdgeUI.sigmaN && EdgeUI.sigmaN(); if (s && s > step) off = Math.max(step, Math.round(s * 0.5 / step) * step); } catch (e) {}
+  [barrierHigher, barrierLower].forEach(b => { b.step = step; b.decimals = decs; b.min = step; b.max = 99999; b.offset = Math.max(step, +off.toFixed(decs)); });
+  renderBarrierPresets(sym); updateBarrierUI(); refreshDurationUI();
+  const infoText = $id('durInfo') ? '' : '';
+  const iH = $id('barrierInfoHigher'), iL = $id('barrierInfoLower');
+  const txt = 'Wins only if exit is strictly ' ;
+  if (iH) iH.textContent = txt + 'above the barrier'; if (iL) iL.textContent = txt + 'below the barrier';
 }
 
-function applyContractsFor(sym,data) {
-  const available=data.available||[];
-  const hlc=available.find(c=>(c.contract_type==='CALL'||c.contract_type==='PUT')&&c.barrier_category==='euro_non_atm')
-        ||available.find(c=>c.contract_type==='CALL'||c.contract_type==='PUT');
-  const [step,decs]=getSymbolPipSize(sym);
-  let defaultOffset, min, max, durationInfo=null;
-  if (hlc) {
-    const dv=hlc.barrier||`+${(step*5).toFixed(decs)}`;
-    const abs=Math.abs(parseFloat(dv));
-    defaultOffset=isNaN(abs)?step*5:abs;
-    min=step; max=parseFloat(hlc.barrier_max||99999)||99999;
-    durationInfo=`Duration: ${hlc.min_contract_duration||'—'} – ${hlc.max_contract_duration||'—'}`;
-  } else { defaultOffset=step*5; min=step; max=99999; }
-  defaultOffset=Math.max(min,defaultOffset);
-
-  // Apply the same step/decimals/min/max (symbol-derived) to both independent
-  // barriers, but each keeps its OWN offset value and its OWN sign — they only
-  // share starting parameters because they're both quoting the same instrument.
-  barrierHigher.step=step; barrierHigher.decimals=decs; barrierHigher.min=min; barrierHigher.max=max;
-  barrierHigher.offset=Math.max(min,defaultOffset);
-  barrierLower.step=step; barrierLower.decimals=decs; barrierLower.min=min; barrierLower.max=max;
-  barrierLower.offset=Math.max(min,defaultOffset);
-
-  const infoH=document.getElementById('barrierInfoHigher'); if (infoH) infoH.textContent=durationInfo||'';
-  const infoL=document.getElementById('barrierInfoLower'); if (infoL) infoL.textContent=durationInfo||'';
-
-  renderBarrierPresets(sym); updateBarrierUI();
+// ─── barrier helpers ───────────────────────────────────────────────────────
+function barrierString(state) {
+  const sym = selectedMarket.symbol, secs = durSecNow(), px = mktPrices[sym] && mktPrices[sym].price;
+  if (secs != null && secs >= 86400 && !SYNTH_RE.test(sym) && px) {          // ≥ 24h on a non-synthetic market: Deriv requires an absolute barrier
+    return (state.sign === '+' ? px + state.offset : px - state.offset).toFixed(state.decimals);
+  }
+  return state.sign + state.offset.toFixed(state.decimals);                  // relative: "+0.50" / "-0.50"
 }
+function getBarrierStringHigher() { return barrierString(barrierHigher); }
+function getBarrierStringLower()  { return barrierString(barrierLower); }
 
 function renderBarrierPresets(sym) {
-  const [step]=getSymbolPipSize(sym);
-  const presetVals=[1,2,5,10,20,50].map(m=>step*m);
-  const fmt=val=>val<0.01?val.toFixed(4):val<1?val.toFixed(3):val.toFixed(2);
+  const [step, dec] = getSymbolPipSize(sym);
+  let vals = [];
+  let sN = null; try { sN = window.EdgeUI && EdgeUI.sigmaN && EdgeUI.sigmaN(); } catch (e) {}
+  if (sN && sN > step) vals = [0.25, 0.5, 1, 1.5, 2, 3].map(m => ({ v: Math.max(step, Math.round(sN * m / step) * step), tip: m + 'σ of expected move' }));
+  else vals = [1, 2, 5, 10, 20, 50].map(m => ({ v: step * m, tip: m + ' pip' + (m > 1 ? 's' : '') }));
+  const seen = new Set(); vals = vals.filter(o => { const k = o.v.toFixed(dec); if (seen.has(k)) return false; seen.add(k); return true; });
+  const fmt = val => val.toFixed(Math.min(6, dec));
+  [['Higher', barrierHigher], ['Lower', barrierLower]].forEach(([side, state]) => {
+    const el = $id('barrierPresets' + side); if (!el) return;
+    el.innerHTML = vals.map(o => `<button class="bp-btn${Math.abs(state.offset - o.v) < step * 0.5 ? ' active' : ''}" data-val="${o.v}" title="${o.tip}">${fmt(o.v)}</button>`).join('');
+    el.querySelectorAll('.bp-btn').forEach(b => b.addEventListener('click', () => { state.offset = parseFloat(b.dataset.val); updateBarrierUI(); requestLiveProposal(); }));
+  });
+}
+setInterval(() => { try { if (tradeType === 'hl' && selectedMarket && !document.hidden && !document.activeElement?.classList?.contains('barrier-input')) renderBarrierPresets(selectedMarket.symbol); } catch (e) {} }, 15000);
 
-  const elH=document.getElementById('barrierPresetsHigher');
-  if (elH) {
-    elH.innerHTML=presetVals.map(val=>
-      `<button class="bp-btn${Math.abs(barrierHigher.offset-val)<step*0.1?' active':''}" data-val="${val}">${fmt(val)}</button>`
-    ).join('');
-    elH.querySelectorAll('.bp-btn').forEach(b=>b.addEventListener('click',()=>{
-      barrierHigher.offset=parseFloat(b.dataset.val); updateBarrierUI(); requestLiveProposal();
-    }));
-  }
+// ─── live quotes ───────────────────────────────────────────────────────────
+let liveProposalSubIdCall = null, liveProposalSubIdPut = null, liveProposalSubIdRfPut = null;
+let latestProposal = { rf: {}, rfPut: {}, call: {}, put: {} };
+let propMap = {}, propGen = 0;
+const SIDE_UI = { call: ['hlPayoutHigher', 'hlProfitHigher'], put: ['hlPayoutLower', 'hlProfitLower'], rf: ['rfPayUp', 'rfProfUp'], rfPut: ['rfPayDn', 'rfProfDn'] };
+function setSideInfo(key, text) { const e = $id(SIDE_UI[key][1]); if (e) e.textContent = text; }
 
-  const elL=document.getElementById('barrierPresetsLower');
-  if (elL) {
-    elL.innerHTML=presetVals.map(val=>
-      `<button class="bp-btn${Math.abs(barrierLower.offset-val)<step*0.1?' active':''}" data-val="${val}">${fmt(val)}</button>`
-    ).join('');
-    elL.querySelectorAll('.bp-btn').forEach(b=>b.addEventListener('click',()=>{
-      barrierLower.offset=parseFloat(b.dataset.val); updateBarrierUI(); requestLiveProposal();
-    }));
+// IMPORTANT: a proposal subscription is cancelled with forget_all:'proposal' (exempt from rate limits). The old code
+// "forgot" proposal.id — which is the BUY id, not the stream id — so every barrier/stake tweak left two live price
+// streams running on the server until the socket choked.
+function forgetAllProposals() {
+  send({ forget_all: 'proposal' });
+  liveProposalSubId = liveProposalSubIdCall = liveProposalSubIdPut = liveProposalSubIdRfPut = null;
+  latestProposal = { rf: {}, rfPut: {}, call: {}, put: {} };
+  propMap = {}; propGen++;
+}
+function requestLiveProposal(delay, auto) {
+  clearTimeout(liveProposalTimer);
+  if (!auto) HLR.fit.n = 0;
+  liveProposalTimer = setTimeout(doProposals, delay == null ? 250 : delay);
+}
+function doProposals() {
+  if (!selectedMarket || !Conn.isOpen()) return;
+  const v = validateDuration(false); if (!v.ok) return;
+  const stake = Math.max(0.35, parseFloat($id('stakeInput').value) || 1);
+  const d = durNow(), hl = tradeType === 'hl';
+  forgetAllProposals();
+  const base = { proposal: 1, subscribe: 1, amount: stake, basis: 'stake', currency: currency || 'USD', duration: d.v, duration_unit: d.u, underlying_symbol: selectedMarket.symbol };
+  const sides = hl
+    ? [['call', HLR.useCallPut ? 'CALL' : 'HIGHER', barrierString(barrierHigher)], ['put', HLR.useCallPut ? 'PUT' : 'LOWER', barrierString(barrierLower)]]
+    : [['rf', 'CALL', null], ['rfPut', 'PUT', null]];
+  sides.forEach(([key, ct, bar]) => {
+    const o = Object.assign({}, base, { contract_type: ct }); if (bar) o.barrier = bar;
+    const id = send(o, { key: 'prop:' + key });
+    propMap[id] = { key, gen: propGen, stake, bar, dur: d.v + d.u, sym: selectedMarket.symbol };
+    setSideInfo(key, 'quoting…');
+  });
+}
+function handleProposal(p, reqId, echo) {
+  if (!p) return;
+  const m = propMap[reqId]; let key = (m && m.gen === propGen) ? m.key : null;
+  if (!key) {                                  // fallback: derive the side from the echoed request
+    const ct = echo && echo.contract_type, hlm = tradeType === 'hl';
+    key = hlm ? ({ HIGHER: 'call', LOWER: 'put', CALL: 'call', PUT: 'put' })[ct] : ({ CALL: 'rf', PUT: 'rfPut' })[ct];
+    if (!key || (echo && echo.underlying_symbol && echo.underlying_symbol !== selectedMarket.symbol)) return;
   }
+  const hl = tradeType === 'hl'; if (hl !== (key === 'call' || key === 'put')) return;
+  try {
+    const payout = parseFloat(p.payout), ask = parseFloat(p.ask_price != null ? p.ask_price : p.display_value);
+    const valid = isFinite(payout) && isFinite(ask) && ask > 0;
+    if (p.id && valid) latestProposal[key] = { id: p.id, ask, payout, t: Date.now(), spot: parseFloat(p.spot) || null, dateStart: p.date_start, longcode: p.longcode,
+      stake: m ? m.stake : null, bar: m ? m.bar : null, dur: m ? m.dur : null, sym: m ? m.sym : selectedMarket.symbol };
+    const cd = p.contract_details || {};
+    const bRaw = parseFloat(cd.barrier != null ? cd.barrier : p.barrier);
+    if (hl && isFinite(bRaw)) {
+      const spot = mktPrices[selectedMarket.symbol] ? mktPrices[selectedMarket.symbol].price : null;
+      const abs = (spot && Math.abs(bRaw) < Math.abs(spot) * 0.5) ? spot + bRaw : bRaw;
+      const absEl = $id(key === 'call' ? 'barrierAbsPriceHigher' : 'barrierAbsPriceLower');
+      if (absEl) absEl.textContent = abs.toFixed(getSymbolPipSize(selectedMarket.symbol)[1] + 1);
+    }
+    if (!valid) return;
+    const profitAmt = payout - ask, profitPct = profitAmt / ask * 100;
+    const [pe, pf] = SIDE_UI[key];
+    const el = $id(pe), ep = $id(pf);
+    if (el) el.textContent = profitPct.toFixed(2) + '%';
+    if (ep) ep.textContent = 'profit +' + profitAmt.toFixed(2);
+    if (key === 'call' || key === 'rf') {            // preview box shows the "up" side (Stake is the trader's own typed value — never overwritten here)
+      $id('prePayout').textContent = payout.toFixed(2); $id('preProfit').textContent = '+' + profitAmt.toFixed(2);
+    }
+    if (window.EdgeUI && EdgeUI.onQuote) EdgeUI.onQuote(key, { payout, ask });
+  } catch (e) { console.error('handleProposal:', e); }
+}
+function handleProposalError(msg) {
+  const er = msg.error || {}, text = String(er.message || er.code || 'error'), m = propMap[msg.req_id];
+  const key = (m && m.gen === propGen) ? m.key : null; if (!key) return;      // error for a request we already replaced
+  latestProposal[key] = {};
+  const hl = tradeType === 'hl';
+  setSideInfo(key, text.length > 34 ? text.slice(0, 33) + '…' : text);
+  if (hl && /barrier/i.test(text) && autoFitBarrier(key, text)) return;
+  if (hl && !HLR.useCallPut && /HIGHER|LOWER|contract.?type/i.test(text)) { HLR.useCallPut = true; requestLiveProposal(0, true); return; }
+  if (/duration/i.test(text)) toastOnce('dur', '⏱ ' + text, 'warn', 8000);
+  else toastOnce('prop:' + key, 'Quote: ' + text, 'warn', 8000);
+}
+// Deriv rejected the barrier distance. Nudge it (bounded to 3 tries per market/side/duration) instead of leaving a dead button.
+function autoFitBarrier(key, text) {
+  const stt = key === 'call' ? barrierHigher : barrierLower, sig = [selectedMarket.symbol, key, durSig()].join('|');
+  if (HLR.fit.sig !== sig) HLR.fit = { sig, n: 0 };
+  if (HLR.fit.n >= 3) return false;
+  const dm = /(\d+)\s+decimal/i.exec(text);
+  if (dm && +dm[1] < stt.decimals) {
+    HLR.fit.n++; const d = +dm[1]; stt.decimals = d; stt.step = Math.pow(10, -d); stt.min = stt.step;
+    stt.offset = Math.max(stt.step, +stt.offset.toFixed(d)); updateBarrierUI(); renderBarrierPresets(selectedMarket.symbol); requestLiveProposal(0, true);
+    toastOnce('fit', `Barrier precision set to ${d} decimals for this market`, 'info', 4000); return true;
+  }
+  if (!/too |minimum|maximum|at least|at most|range|distance|far|close|small|large|invalid|not (allowed|acceptable|valid)/i.test(text)) return false;
+  HLR.fit.n++;
+  const far = /too (far|large|big|high)|maximum|exceed|at most/i.test(text);
+  let v = far ? stt.offset * 0.6 : Math.max(stt.offset * 1.6, stt.offset + stt.step * 2);
+  v = Math.max(stt.step, Math.round(v / stt.step) * stt.step); stt.offset = +v.toFixed(stt.decimals);
+  updateBarrierUI(); renderBarrierPresets(selectedMarket.symbol); requestLiveProposal(0, true);
+  toastOnce('fit', `Barrier ${far ? 'tightened' : 'widened'} to ${stt.offset.toFixed(stt.decimals)} (Deriv distance rule)`, 'info', 4000);
+  return true;
+}
+
+function initDurationControls() {
+  const chips = $id('durChips');
+  if (chips) chips.addEventListener('click', e => {
+    const b = e.target.closest('.dchip'); if (!b) return;
+    $id('durType').value = b.dataset.u; $id('durVal').value = b.dataset.v; validateDuration(false); requestLiveProposal(0);
+  });
+  const dv = $id('durVal'), du = $id('durType');
+  if (dv) dv.addEventListener('change', () => { validateDuration(true); });
+  if (du) du.addEventListener('change', () => { validateDuration(true); });
+  refreshDurationUI();
 }
 
 // Updates one barrier's UI (input value, sign symbol, computed absolute price).
@@ -6263,8 +6999,6 @@ function updateBarrierUI() {
 
 // Builds the Deriv API barrier string for one specific side — NOT derived from the
 // other side. Higher and Lower each send their own independently-configured barrier.
-function getBarrierStringHigher() { return `${barrierHigher.sign}${barrierHigher.offset.toFixed(barrierHigher.decimals)}`; }
-function getBarrierStringLower()  { return `${barrierLower.sign}${barrierLower.offset.toFixed(barrierLower.decimals)}`; }
 
 function initBarrierControls() {
   // Wire one side's −/+/input/sign controls. Each side is fully independent — no
@@ -6307,107 +7041,6 @@ function initBarrierControls() {
   wireSide('Lower', barrierLower);
 }
 
-// Track two proposal subscriptions for H/L mode (CALL=Higher, PUT=Lower)
-let liveProposalSubIdCall = null;
-let liveProposalSubIdPut  = null;
-let liveProposalSubIdRfPut = null; // PUT sub in Rise/Fall mode (for Fall button)
-
-// Stores latest proposal {id, ask} per direction — buy uses these (Deriv flow)
-let latestProposal = { rf:{id:null,ask:null}, rfPut:{id:null,ask:null}, call:{id:null,ask:null}, put:{id:null,ask:null} };
-
-function forgetAllProposals() {
-  if (liveProposalSubId)      { send({forget:liveProposalSubId});      liveProposalSubId=null; }
-  if (liveProposalSubIdCall)  { send({forget:liveProposalSubIdCall});  liveProposalSubIdCall=null; }
-  if (liveProposalSubIdPut)   { send({forget:liveProposalSubIdPut});   liveProposalSubIdPut=null; }
-  if (liveProposalSubIdRfPut) { send({forget:liveProposalSubIdRfPut}); liveProposalSubIdRfPut=null; }
-}
-
-function requestLiveProposal() {
-  clearTimeout(liveProposalTimer);
-  liveProposalTimer=setTimeout(()=>{
-    if (!selectedMarket) return;
-    const stake=parseFloat(document.getElementById('stakeInput').value)||1;
-    const durVal=parseInt(document.getElementById('durVal').value)||5;
-    const durType=document.getElementById('durType').value;
-    forgetAllProposals();
-    // Reset proposal cache so stale IDs are cleared
-    latestProposal = { rf:{id:null,ask:null}, rfPut:{id:null,ask:null}, call:{id:null,ask:null}, put:{id:null,ask:null} };
-    const base={proposal:1,subscribe:1,amount:stake,basis:'stake',currency:currency||'USD',
-                duration:durVal,duration_unit:durType,underlying_symbol:selectedMarket.symbol};
-    if (tradeType==='hl') {
-      // Both directions — each uses its OWN independent barrier, not a shared one
-      send({...base, contract_type:'HIGHER', barrier:getBarrierStringHigher()});
-      send({...base, contract_type:'LOWER',  barrier:getBarrierStringLower()});
-    } else {
-      // Subscribe both so Rise AND Fall buttons have fresh proposal IDs
-      send({...base, contract_type:'CALL'});
-      send({...base, contract_type:'PUT'});
-    }
-  },400);
-}
-
-function handleProposal(proposal, reqId) {
-  if (!proposal) return;
-  try {
-    const payout = parseFloat(proposal.payout);
-    const ask    = parseFloat(proposal.ask_price || proposal.display_value);
-    const valid  = !isNaN(payout) && !isNaN(ask);
-    const ct     = proposal.contract_type || 'CALL';
-
-    // ── Store proposal ID + ask for buy-by-ID (Deriv's proper buy flow) ──
-    if (proposal.id && valid) {
-      if (tradeType === 'hl') {
-        if (ct === 'HIGHER') { latestProposal.call   = { id: proposal.id, ask, payout }; liveProposalSubIdCall  = proposal.id; }
-        else                 { latestProposal.put    = { id: proposal.id, ask, payout }; liveProposalSubIdPut   = proposal.id; }
-      } else {
-        if (ct === 'CALL') { latestProposal.rf     = { id: proposal.id, ask, payout }; liveProposalSubId      = proposal.id; }
-        else               { latestProposal.rfPut  = { id: proposal.id, ask, payout }; liveProposalSubIdRfPut = proposal.id; }
-      }
-    }
-
-    // Barrier absolute price from Deriv (exact match to dsmarttrader.deriv.com)
-    // Routes to the correct independent side (Higher/Lower each have their own
-    // absolute-price readout since the barrier-independence fix).
-    if (proposal.barrier && tradeType === 'hl') {
-      const absId = ct === 'HIGHER' ? 'barrierAbsPriceHigher' : 'barrierAbsPriceLower';
-      const absEl = document.getElementById(absId);
-      if (absEl) absEl.textContent = parseFloat(proposal.barrier).toFixed(getSymbolPipSize(selectedMarket.symbol)[1] + 1);
-    }
-
-    if (tradeType === 'hl') {
-      // Profit % = how much you earn on top of stake, as a percentage of stake
-      // This is exactly what dsmarttrader.deriv.com shows — and it changes live with barrier
-      const profitAmt = valid ? (payout - ask) : 0;
-      const profitPct = valid ? ((profitAmt / ask) * 100) : 0;
-
-      if (ct === 'HIGHER') {
-        const el = document.getElementById('hlPayoutHigher');
-        const ep = document.getElementById('hlProfitHigher');
-        if (el && valid) el.textContent = profitPct.toFixed(2) + '%';
-        if (ep && valid) ep.textContent = 'profit +' + profitAmt.toFixed(2);
-        // Also update preview pane — Payout/Profit only. Stake is the trader's own
-        // typed value (set exclusively by updatePayoutPreview on input) and must
-        // NEVER be overwritten here with Deriv's server-computed ask_price, even
-        // though ask_price is usually very close to it — any mismatch, however
-        // small, reads to the trader as "my stake just changed by itself."
-        document.getElementById('prePayout').textContent = payout.toFixed(2);
-        document.getElementById('preProfit').textContent = '+' + profitAmt.toFixed(2);
-      } else {
-        const el = document.getElementById('hlPayoutLower');
-        const ep = document.getElementById('hlProfitLower');
-        if (el && valid) el.textContent = profitPct.toFixed(2) + '%';
-        if (ep && valid) ep.textContent = 'profit +' + profitAmt.toFixed(2);
-      }
-    } else {
-      // Rise/Fall: update preview from live CALL proposal; FALL stored for button.
-      // Same rule — Payout/Profit only, never touch the Stake display here.
-      if (ct === 'CALL' && valid) {
-        document.getElementById('prePayout').textContent = payout.toFixed(2);
-        document.getElementById('preProfit').textContent = '+' + (payout - ask).toFixed(2);
-      }
-    }
-  } catch(e) { console.error('handleProposal:', e); }
-}
 
 // ═══════════════════════════════════════════════════════════
 // BALANCE / BALANCE UI
@@ -6420,19 +7053,139 @@ function updateBalanceUI() {
   const idEl=document.getElementById('loginIdVal');
   if(idEl) idEl.textContent=loginId;
   document.getElementById('stakeCur').textContent=currency;
-  document.getElementById('connDot').className='conn-dot';
-  document.getElementById('connStatus').textContent='Live';
+  Conn.paint();
   const fsBalEl=document.getElementById('fsBalVal');
   if (fsBalEl) fsBalEl.textContent=`${parseFloat(balance).toFixed(2)} ${currency}`;
 }
 
 // ═══════════════════════════════════════════════════════════
+// EDGE ENGINE — live Higher/Lower entry guidance + Edge Lab (walk-forward check on this market's own ticks)
+// ═══════════════════════════════════════════════════════════
+const EdgeUI = (function () {
+  const EC = ProChart.EdgeCore, $ = id => document.getElementById(id), KEY = 'dsp-edge-v1';
+  const cfg = Object.assign({ preset: 'balanced', calibrate: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  const S = { st: null, q: {}, calib: { lambda: 0, t: 0, n: 0, at: 0 }, lastCalc: 0, lastSym: '' };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+  const preset = () => EC.PRESETS[cfg.preset] || EC.PRESETS.balanced;
+  let _arr = [], _arrLen = -1, _arrLast = null;
+  function series() {
+    const n = priceHistory.length, last = n ? priceHistory[n - 1].price : null;
+    if (n === _arrLen && last === _arrLast) return _arr;
+    _arr = priceHistory.slice(-420).map(x => x.price); _arrLen = n; _arrLast = last; return _arr;
+  }
+  function tickDt() {
+    const h = priceHistory.slice(-40), d = []; for (let i = 1; i < h.length; i++) { const x = h[i].time - h[i - 1].time; if (x > 0) d.push(x); }
+    if (!d.length) return 2; d.sort((a, b) => a - b); return Math.max(0.5, d[d.length >> 1]);
+  }
+  function horizonTicks() {
+    const d = durNow(); if (d.u === 't') return Math.max(1, d.v);
+    return Math.max(1, Math.round(d.v * DUR_MULT[d.u] / tickDt()));
+  }
+  function sigmaN() { const p = series(); if (p.length < 20) return null; return EC.sigma1(p, p.length - 1) * Math.sqrt(horizonTicks()); }
+
+  // slope of forward N-tick move on the score, over this market's own recent history → is there ANY exploitable relation?
+  function calibrate() {
+    const p = series(), N = horizonTicks(), n = p.length; if (n < 140 + N) return;
+    let sxy = 0, sxx = 0, syy = 0, m = 0;
+    for (let t = 60; t < n - N; t++) { const s = EC.score(p, t); if (!s) continue; const f = p[t + N] - p[t]; sxy += s.S * f; sxx += s.S * s.S; syy += f * f; m++; }
+    if (m < 60 || sxx === 0) return;
+    const beta = sxy / sxx, resid = Math.sqrt(Math.max(1e-12, (syy - beta * sxy) / (m - 1))), tStat = beta * Math.sqrt(sxx) / resid / Math.sqrt(N);
+    const sN = EC.sigma1(p, n - 1) * Math.sqrt(N);
+    let lam = Math.abs(tStat) >= 2 ? Math.max(-0.5, Math.min(0.5, beta * 100 / sN)) : 0;
+    S.calib = { lambda: lam, t: tStat, n: m, at: Date.now() };
+  }
+  const sgn = b => b.sign === '+' ? 1 : -1;
+  function pCall(mu, sN) { return 1 - EC.Phi((sgn(barrierHigher) * barrierHigher.offset - mu) / sN); }
+  function pPut(mu, sN)  { return EC.Phi((sgn(barrierLower) * barrierLower.offset - mu) / sN); }
+
+  function update(force) {
+    const now = Date.now(); if (!force && now - S.lastCalc < 400) return; S.lastCalc = now;
+    if (selectedMarket.symbol !== S.lastSym) { S.lastSym = selectedMarket.symbol; S.calib = { lambda: 0, t: 0, n: 0, at: 0 }; }
+    const p = series(); if (p.length < 80) { S.st = null; render(); return; }
+    if (cfg.calibrate && now - S.calib.at > 45000) calibrate();
+    const i = p.length - 1, sc = EC.score(p, i); if (!sc) { S.st = null; render(); return; }
+    const N = horizonTicks(), sN = sc.s1 * Math.sqrt(N), mu = S.calib.lambda * (sc.S / 100) * sN, hl = tradeType === 'hl', pr = preset();
+    const P = hl ? { call: pCall(mu, sN), put: pPut(mu, sN) } : { call: 1 - EC.Phi(-mu / sN), put: EC.Phi(-mu / sN) };
+    const imp = k => { const q = S.q[k]; return q && q.ask && q.payout ? q.ask / q.payout : null; };
+    const iC = imp(hl ? 'call' : 'rf'), iP = imp(hl ? 'put' : 'rfPut');
+    const eC = iC != null ? P.call - iC : null, eP = iP != null ? P.put - iP : null;
+    const up = sc.S > 0, side = up ? 'call' : 'put', e = up ? eC : eP;
+    const regimeOK = sc.er >= pr.minER || Math.abs(sc.S) >= pr.minScore + 18;
+    let verdict = 'WAIT', why = [];
+    if (Math.abs(sc.S) < pr.minScore) why.push(`score ${Math.abs(sc.S).toFixed(0)} < ${pr.minScore}`);
+    if (!regimeOK) why.push('regime unfavourable');
+    if (e == null) why.push('waiting for quote'); else if (e < pr.minEdge) why.push(`edge ${(e * 100).toFixed(1)}pt < ${(pr.minEdge * 100).toFixed(1)}pt`);
+    if (!why.length) verdict = up ? 'HIGHER' : 'LOWER';
+    S.st = { score: sc.S, er: sc.er, regime: EC.regime(sc.er), sN, N, mu, P, imp: { call: iC, put: iP }, edge: { call: eC, put: eP }, verdict, why, sc };
+    render();
+  }
+  function suggest() {                                        // barriers sized to a target win-probability for the chosen preset
+    const st = S.st, p = series(); if (!st || !(st.sN > 0)) return null;
+    const z = { conservative: 0.524, balanced: 0.305, aggressive: 0.126 }[cfg.preset] || 0.305, stp = barrierHigher.step;
+    const r = v => Math.max(stp, Math.round(v / stp) * stp);
+    return { higher: r(z * st.sN - st.mu), lower: r(z * st.sN + st.mu) };
+  }
+  function render() {
+    const st = S.st, pill = $('edgePill'); if (!pill) return;
+    const hot = (k) => { ['hlBtnHigher', 'btnBuy1'].forEach(id => $(id) && $(id).classList.toggle('edge-hot', k === 'HIGHER')); ['hlBtnLower', 'btnBuy2'].forEach(id => $(id) && $(id).classList.toggle('edge-hot', k === 'LOWER')); };
+    if (!st) { pill.textContent = 'WARMING UP'; pill.className = 'edge-pill'; hot(null); $('edgeScoreVal').textContent = '—'; $('edgeBarFill').style.width = '0%'; $('edgeMeta').textContent = 'Collecting ticks…'; return; }
+    pill.textContent = st.verdict === 'WAIT' ? 'WAIT' : st.verdict + (st.verdict === 'HIGHER' ? ' ▲' : ' ▼');
+    pill.className = 'edge-pill ' + (st.verdict === 'HIGHER' ? 'up' : st.verdict === 'LOWER' ? 'dn' : '');
+    hot(st.verdict);
+    $('edgeScoreVal').textContent = (st.score > 0 ? '+' : '') + st.score.toFixed(0);
+    const f = $('edgeBarFill'); f.style.width = Math.min(50, Math.abs(st.score) / 2) + '%'; f.className = 'edge-bar-fill ' + (st.score >= 0 ? 'up' : 'dn');
+    const dec = getSymbolPipSize(selectedMarket.symbol)[1] + 1, pc = v => v == null ? '—' : (v * 100).toFixed(1) + '%';
+    $('edgeMeta').innerHTML =
+      `<div><span>Regime</span><b class="r-${st.regime.toLowerCase()}">${st.regime} · ER ${st.er.toFixed(2)}</b></div>` +
+      `<div><span>Expected move (${st.N}t)</span><b>±${st.sN.toFixed(dec)}</b></div>` +
+      `<div><span>Higher · model / Deriv</span><b>${pc(st.P.call)} / ${pc(st.imp.call)}</b></div>` +
+      `<div><span>Lower · model / Deriv</span><b>${pc(st.P.put)} / ${pc(st.imp.put)}</b></div>` +
+      `<div><span>Drift calibration</span><b>${S.calib.lambda === 0 ? 'none (no proven edge)' : 'λ ' + S.calib.lambda.toFixed(2) + ' · t ' + S.calib.t.toFixed(1)}</b></div>` +
+      (st.verdict === 'WAIT' ? `<div class="why">${st.why.join(' · ')}</div>` : '');
+  }
+  // Walk-forward: replay the signal rules over the ticks we hold, settle each at +N ticks against the current barriers.
+  function lab() {
+    const p = series(), N = horizonTicks(), pr = preset(), out = $('edgeLab'); if (!out) return;
+    if (p.length < 150 + N) { out.innerHTML = '<div class="why">Need ~150+ ticks — give it a minute.</div>'; return; }
+    const hl = tradeType === 'hl', qC = S.q[hl ? 'call' : 'rf'], qP = S.q[hl ? 'put' : 'rfPut'];
+    const rC = qC && qC.payout ? qC.payout / qC.ask : 1.85, rP = qP && qP.payout ? qP.payout / qP.ask : 1.85;
+    let sig = 0, win = 0, net = 0, be = 0, t = 70;
+    while (t < p.length - N) {
+      const s = EC.score(p, t); if (!s) { t++; continue; }
+      if (Math.abs(s.S) >= pr.minScore && (s.er >= pr.minER || Math.abs(s.S) >= pr.minScore + 18)) {
+        const up = s.S > 0, exit = p[t + N], bar = hl ? p[t] + (up ? sgn(barrierHigher) * barrierHigher.offset : sgn(barrierLower) * barrierLower.offset) : p[t];
+        const w = up ? exit > bar : exit < bar, r = up ? rC : rP;
+        sig++; if (w) { win++; net += r - 1; } else net -= 1; be += 1 / r; t += N; continue;
+      }
+      t++;
+    }
+    const wr = sig ? win / sig : 0, bk = sig ? be / sig : 0, se = sig ? Math.sqrt(wr * (1 - wr) / sig) : 0;
+    const verdict = sig < 20 ? 'Too few signals to judge — treat as noise.' : (wr - 1.64 * se > bk ? 'Edge looks real on this sample (still verify on demo).' : wr > bk ? 'Slightly above break-even, not statistically proven.' : 'No edge here — at this payout the rules lose or break even.');
+    out.innerHTML = `<div><span>Signals</span><b>${sig}</b></div><div><span>Win rate</span><b>${(wr * 100).toFixed(1)}%</b></div><div><span>Break-even</span><b>${(bk * 100).toFixed(1)}%</b></div><div><span>Net (stakes)</span><b class="${net >= 0 ? 'g' : 'r'}">${net >= 0 ? '+' : ''}${net.toFixed(2)}</b></div><div class="why">${verdict}</div>`;
+  }
+  function init() {
+    const sel = $('edgePreset'); if (!sel) return;
+    sel.innerHTML = Object.entries(EC.PRESETS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join(''); sel.value = cfg.preset;
+    sel.addEventListener('change', () => { cfg.preset = sel.value; save(); update(true); });
+    const cal = $('edgeCalib'); cal.checked = !!cfg.calibrate; cal.addEventListener('change', () => { cfg.calibrate = cal.checked; if (!cal.checked) S.calib.lambda = 0; save(); update(true); });
+    $('edgeCfgBtn').addEventListener('click', () => $('edgeCfg').classList.toggle('open'));
+    $('edgeLabBtn').addEventListener('click', () => { calibrate(); update(true); lab(); $('edgeLab').classList.add('open'); });
+    $('edgeApplyBtn').addEventListener('click', () => {
+      const s = suggest(); if (!s) { showToast('Edge Engine is still warming up', 'info'); return; }
+      barrierHigher.sign = '-'; barrierLower.sign = '+'; barrierHigher.offset = s.higher; barrierLower.offset = s.lower;
+      updateBarrierUI(); renderBarrierPresets(selectedMarket.symbol); requestLiveProposal(0); showToast('Barriers set to the ' + preset().label + ' target', 'info');
+    });
+  }
+  return { init, update, sigmaN, horizonTicks, onQuote: (k, q) => { S.q[k] = q; }, snapshot: () => S.st && { score: +S.st.score.toFixed(1), verdict: S.st.verdict, regime: S.st.regime, preset: cfg.preset } };
+})();
+
+// ═══════════════════════════════════════════════════════════
 // TICKS
 // ═══════════════════════════════════════════════════════════
-function subscribeToMarket(sym) {
+function subscribeToMarket(sym, keep) {
   if (currentTickSubscriptionId) { send({forget:currentTickSubscriptionId}); currentTickSubscriptionId=null; }
-  priceHistory=[]; ohlcBars=[]; ohlcCurrent=null; candle1mData=[]; currentCandle1m=null;
-  chartOhlcBars=[]; chartOhlcCurrent=null;
+  if (!keep) { priceHistory=[]; ohlcBars=[]; ohlcCurrent=null; candle1mData=[]; currentCandle1m=null;
+  chartOhlcBars=[]; chartOhlcCurrent=null; }
   lastTickReceivedAt = Date.now(); // fresh grace period — avoids a false "stale" right after switching
   send({ticks:sym,subscribe:1});
   requestHistoricalData(sym);
@@ -6592,6 +7345,7 @@ function handleTick(tick) {
   }
   draw1mCandle();
   scheduleChartUpdate(); runAIAnalysis();
+  try { EdgeUI.update(); } catch (e) { console.warn('[edge]', e); }
   if (tradeType==='hl') updateBarrierUI();
   // update risk status every tick if paused
   if (risk.paused) updateRiskUI();
@@ -6637,7 +7391,7 @@ function initCharts() {
     onTradeClick: () => { const b = document.getElementById('openTradesBadge'); if (b) b.click(); },
   });
   proChart.setSmartTags(smartTagDisplay);
-  proChart.load(prefs && Array.isArray(prefs.inds) ? prefs.inds : DEFAULT_INDICATORS);
+  proChart.load(prefs && Array.isArray(prefs.inds) ? prefs.inds : EDGE_DEFAULT_INDICATORS);
   if (prefs && prefs.visible === false) proChart.setIndicatorsVisible(false);
   document.querySelectorAll('.ct-btn').forEach(b => b.classList.toggle('on', b.dataset.type === chartType));
   buildIndicatorUI();
@@ -6823,7 +7577,9 @@ function renderCfgBody() {
 }
 // ── indicator templates (save / apply / merge named setups) ──
 const TPL_KEY = 'dsp-ind-templates-v1';
+const EDGE_DEFAULT_INDICATORS = [{ type: 'abb' }, { type: 'ces' }, { type: 'rrd' }];
 const BUILTIN_TPL = [
+  { name: 'Willys H/L Edge Suite', builtin: true, inds: EDGE_DEFAULT_INDICATORS },
   { name: 'Original — EMA 5/9/20/39 + MACD + AO', builtin: true, inds: DEFAULT_INDICATORS },
   { name: 'Trend follower', builtin: true, inds: [{ type: 'ema', params: { period: 20 }, style: { ma: { color: '#fb923c' } } }, { type: 'ema', params: { period: 50 }, style: { ma: { color: '#2962ff' } } }, { type: 'ema', params: { period: 200 }, style: { ma: { color: '#e91e63' } } }, { type: 'adx' }] },
   { name: 'Scalper', builtin: true, inds: [{ type: 'ema', params: { period: 9 }, style: { ma: { color: '#2dd4bf' } } }, { type: 'ema', params: { period: 21 }, style: { ma: { color: '#fde047' } } }, { type: 'utbot' }, { type: 'stochrsi' }] },
@@ -8989,81 +9745,68 @@ function checkAutoTrade(signal, confidence, direction) {
     }
   }
 }
-function placeTrade(dir) {
+// ─── order placement ───────────────────────────────────────────────────────
+let lastBuyAttempt = null;
+function setBuyBusy(on) {
+  document.querySelectorAll('#tradeBtns .tbtn, #hlBtnHigher, #hlBtnLower').forEach(b => b.classList.toggle('is-busy', !!on));
+}
+function placeTrade(dir, forceParams) {
   if (window.__guest) { window.__requireLogin('Log in to place a trade'); return; } // [GUEST]
-  if (buyInFlight) return; // a buy request is already in flight — ignore the extra click/tap instead of firing a second order
-  const stake = parseFloat(document.getElementById('stakeInput').value);
-  if (!stake || stake < 0.35) { showToast('Minimum stake is 0.35', 'warn'); return; }
+  if (buyInFlight) return;                                  // one order at a time — a double-tap can never double-fire
   if (!selectedMarket) { showToast('Select a market first', 'warn'); return; }
-  if (!ws || ws.readyState !== WebSocket.OPEN) { showToast('Not connected — trade not sent', 'warn'); return; }
-  buyInFlight = true;
-  // Belt-and-suspenders: send() fails silently (no error, no callback) if the
-  // socket drops between the check above and now, or the server never answers
-  // for any other reason. Without this, buyInFlight would stay true forever and
-  // the trade buttons would be permanently dead. Cleared normally as soon as the
-  // real response arrives (see handleBuyResponse / the buy-error branch above).
+  const stake = parseFloat($id('stakeInput').value);
+  if (!stake || stake < 0.35) { showToast('Minimum stake is 0.35', 'warn'); return; }
+  if (!Conn.isOpen()) { showToast('Not connected — reconnecting, trade not sent', 'warn'); Conn.probe('trade click'); return; }
+  const dv = validateDuration(true);
+  if (dv.fixed) { showToast('Duration was adjusted to what Deriv allows — review it and tap again', 'info'); requestLiveProposal(0); return; }
+
+  const hl = tradeType === 'hl', up = dir === 'up';
+  const key = hl ? (up ? 'call' : 'put') : (up ? 'rf' : 'rfPut');
+  const bState = hl ? (up ? barrierHigher : barrierLower) : null;
+  const barrierStr = hl ? barrierString(bState) : null;
+  const ct = hl ? (HLR.useCallPut ? (up ? 'CALL' : 'PUT') : (up ? 'HIGHER' : 'LOWER')) : (up ? 'CALL' : 'PUT');
+  const label = hl ? (up ? 'HIGHER' : 'LOWER') : (up ? 'RISE' : 'FALL');
+  const d = durNow(), q = latestProposal[key] || {};
+
+  buyInFlight = true; setBuyBusy(true);
+  // Safety net: if nothing comes back (dead socket) release the lock, force a link check and ask the server what happened
   clearTimeout(window._buyLockTimeout);
   window._buyLockTimeout = setTimeout(() => {
-    if (buyInFlight) { buyInFlight = false; showToast('No response from server — trade buttons re-enabled', 'warn'); }
-  }, 10000);
+    if (!buyInFlight) return;
+    buyInFlight = false; setBuyBusy(false);
+    showToast('No confirmation from Deriv — checking your positions…', 'warn');
+    Conn.probe('buy timeout'); send({ portfolio: 1 });
+  }, 12000);
 
-  // ── Deriv proper buy flow: proposal → buy(id, askPrice) ──
-  // This is identical to how dsmarttrader.deriv.com places trades.
-  let proposalData, label, contractType, barrierState, barrierStr;
-  if (tradeType === 'hl') {
-    if (dir === 'up') { proposalData = latestProposal.call; label = 'HIGHER'; contractType = 'HIGHER'; barrierState = barrierHigher; barrierStr = getBarrierStringHigher(); }
-    else              { proposalData = latestProposal.put;  label = 'LOWER';  contractType = 'LOWER';  barrierState = barrierLower;  barrierStr = getBarrierStringLower(); }
+  pendingBuyMeta = { tradeType, contractType: ct, label, barrierStr, durVal: d.v, durType: d.u, sentAt: Date.now(), symbol: selectedMarket.symbol, market: selectedMarket.name };
+  // A buy-by-id is only allowed if that quote was requested for EXACTLY this stake + barrier + duration and is still streaming.
+  const exact = q.id && q.stake === stake && q.dur === (d.v + d.u) && (!hl || q.bar === barrierStr) && q.sym === selectedMarket.symbol;
+  const fresh = !forceParams && exact && (Date.now() - q.t) < 5500;
+  lastBuyAttempt = { dir, viaParams: !fresh, retried: !!forceParams };
+  if (fresh) {
+    send({ buy: q.id, price: q.ask, subscribe: 1 }, { priority: true });
+    showToast('Placing ' + label + (hl ? ' @ ' + barrierStr : '') + '…', 'info');
   } else {
-    if (dir === 'up') { proposalData = latestProposal.rf;    label = 'RISE'; contractType = 'CALL'; }
-    else              { proposalData = latestProposal.rfPut; label = 'FALL'; contractType = 'PUT';  }
+    const params = { amount: stake, basis: 'stake', contract_type: ct, currency: currency || 'USD', duration: d.v, duration_unit: d.u, underlying_symbol: selectedMarket.symbol };
+    if (hl) params.barrier = barrierStr;
+    send({ buy: '1', price: +(stake * 1.05).toFixed(2), parameters: params, subscribe: 1 }, { priority: true });
+    showToast('Placing ' + label + (hl ? ' @ ' + barrierStr : '') + '…', 'info');
   }
-
-  const bl = tradeType === 'hl' ? ' @ ' + barrierStr : '';
-
-  // The Deriv "buy" response does NOT echo back contract_type, barrier, or duration —
-  // it only confirms contract_id/buy_price/payout/start_time. So handleBuyResponse
-  // has no reliable way to know what was actually bought unless we remember it
-  // ourselves, right here, at the moment we send the request. This snapshot is what
-  // makes the Open/History labels (rise/fall/higher/lower) and duration correct.
-  pendingBuyMeta = {
-    tradeType, contractType, label, barrierStr,
-    durVal: parseInt(document.getElementById('durVal').value) || 5,
-    durType: document.getElementById('durType').value
-  };
-
-  if (proposalData && proposalData.id) {
-    // Primary path: buy by proposal ID — exact Deriv engine behaviour.
-    // The proposal for this specific contract type was already requested with
-    // this same side's own barrier (see requestLiveProposal), so proposalData.ask
-    // already reflects it correctly.
-    send({ buy: proposalData.id, price: proposalData.ask, subscribe: 1 });
-    showToast('Placing ' + label + bl + '…', 'info');
-  } else {
-    // Fallback: direct parameter buy when proposal hasn't arrived yet
-    const durVal  = pendingBuyMeta.durVal;
-    const durType = pendingBuyMeta.durType;
-    const params  = { amount: stake, basis: 'stake', contract_type: contractType,
-                      currency, duration: durVal, duration_unit: durType,
-                      underlying_symbol: selectedMarket.symbol };
-    if (tradeType === 'hl') params.barrier = barrierStr;
-    send({ buy: '1', price: stake * 2, parameters: params, subscribe: 1 });
-    showToast('Placing ' + label + bl + '… (refreshing proposal)', 'info');
-    // Request fresh proposals after fallback
-    requestLiveProposal();
-  }
+}
+// A rejected quote id is the one failure worth ONE automatic retry (by parameters, i.e. a fresh server-side price).
+function retryBuyAfterError(er) {
+  const txt = String(er.message || '') + ' ' + String(er.code || '');
+  if (!lastBuyAttempt || lastBuyAttempt.retried || lastBuyAttempt.viaParams) return false;
+  if (!/proposal|expired|no longer|moved|stale|invalid.?id|not found|price/i.test(txt)) return false;
+  const dir = lastBuyAttempt.dir; lastBuyAttempt.retried = true;
+  setTimeout(() => placeTrade(dir, true), 0); return true;
 }
 
 function handleBuyResponse(msg) {
-  buyInFlight = false; clearTimeout(window._buyLockTimeout); // response (success or error) has arrived — safe to accept another trade
-  if(msg.error){showToast('Trade error: '+msg.error.message,'warn');pendingBuyMeta=null;return;}
-  const c=msg.buy;
-  // The buy response only confirms contract_id/buy_price/payout/start_time — it does
-  // NOT include contract_type, barrier, or duration. Use the snapshot placeTrade took
-  // right before sending the request instead of (incorrectly) reading those fields
-  // off the response, which is what previously mislabeled every trade as "fall".
-  const meta = pendingBuyMeta || { tradeType, contractType:'CALL', barrierStr:null,
-    durVal: parseInt(document.getElementById('durVal').value)||5, durType: document.getElementById('durType').value };
-  // snapshot current signal conditions at entry
+  buyInFlight = false; clearTimeout(window._buyLockTimeout); setBuyBusy(false);
+  if (msg.error) { showToast('Trade error: ' + msg.error.message, 'warn'); pendingBuyMeta = null; return; }
+  const c = msg.buy;
+  const meta = pendingBuyMeta || { tradeType, contractType: 'CALL', barrierStr: null, durVal: parseInt($id('durVal').value) || 5, durType: $id('durType').value };
   const snap = lastSignal ? {
     signal: lastSignal.signal, confidence: lastSignal.confidence,
     conditions: lastSignal.conditions ? [...lastSignal.conditions] : [],
@@ -9072,28 +9815,62 @@ function handleBuyResponse(msg) {
     macdCurr: lastSignal.macdCurr, adx: lastSignal.adx,
     htfBias: lastSignal.htfBias, htf5mBias: lastSignal.htf5mBias, stochK: lastSignal.stochK,
     barrier: meta.barrierStr,
-    candle1mPerfect: candle1mData.length ? isPerfectCandle(candle1mData[candle1mData.length-1]) : false,
+    candle1mPerfect: candle1mData.length ? isPerfectCandle(candle1mData[candle1mData.length - 1]) : false,
     isPerfectEntry: lastSignal.isPerfectEntry, consec: lastSignal.consec,
     pattern: lastSignal.pattern ? lastSignal.pattern.name : null,
     divergence: lastSignal.divergence ? lastSignal.divergence.name : null,
     volRegime: lastSignal.volRegime ? lastSignal.volRegime.regime : null,
     foundation: lastSignal.foundation ? { regime: lastSignal.foundation.regime, hurst: lastSignal.foundation.hurst } : null,
+    edge: (window.EdgeUI && EdgeUI.snapshot) ? EdgeUI.snapshot() : null,
     ensemble: lastSignal.ensemble ? {
       weightedProb: lastSignal.ensemble.weightedProb, overallConfidence: lastSignal.ensemble.overallConfidence,
       consensus: lastSignal.ensemble.consensus, members: lastSignal.ensemble.members
     } : null
   } : null;
-  const typeLabel = meta.contractType==='CALL' ? 'rise' : meta.contractType==='PUT' ? 'fall'
-                   : meta.contractType==='HIGHER' ? 'higher' : 'lower';
-  openContracts[c.contract_id]={
-    id:c.contract_id, market:selectedMarket.name, symbol:selectedMarket.symbol,
-    type: typeLabel,
-    stake:c.buy_price, payout:c.payout, startTime:c.start_time,
-    durType: meta.durType, durVal: meta.durVal,
-    elapsed:0, pnl:0, entrySnap: snap
+  const ctU = String(meta.contractType || '').toUpperCase();
+  const typeLabel = (ctU === 'CALL' && meta.tradeType !== 'hl') ? 'rise' : (ctU === 'PUT' && meta.tradeType !== 'hl') ? 'fall'
+                   : (ctU === 'HIGHER' || (ctU === 'CALL' && meta.tradeType === 'hl')) ? 'higher' : 'lower';
+  openContracts[c.contract_id] = {
+    id: c.contract_id, market: meta.market || selectedMarket.name, symbol: meta.symbol || selectedMarket.symbol,
+    type: typeLabel, stake: +c.buy_price, payout: +c.payout, startTime: c.start_time,
+    durType: meta.durType, durVal: meta.durVal, barrierStr: meta.barrierStr,
+    elapsed: 0, pnl: 0, entrySnap: snap, openedAt: Date.now()
   };
-  pendingBuyMeta = null;
-  renderRightPanel(); showToast(`Trade opened — ${c.contract_id}`,'info');
+  pendingBuyMeta = null; lastBuyAttempt = null;
+  renderRightPanel(); showToast(`Trade opened — ${c.contract_id}`, 'info');
+  requestLiveProposal(0);                                   // re-quote immediately so the next order is ready
+  if (window.SFX && SFX.buy) try { SFX.buy(); } catch (e) {}
+}
+
+// Trade-button markup (Rise/Fall). The Higher/Lower pair lives in the static HTML with the same visual language.
+const TBTN_SVG_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+const TBTN_SVG_DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10M17 9v8H9"/></svg>';
+const TBTN_RF_HTML =
+  `<button type="button" class="tbtn tbtn-up btn-rise" id="btnBuy1"><span class="tbtn-ic">${TBTN_SVG_UP}</span><span class="tbtn-body"><b>Rise</b><span class="tbtn-pay" id="rfPayUp">—</span><span class="tbtn-sub" id="rfProfUp">quoting…</span></span><span class="tbtn-edge">EDGE</span><span class="tbtn-spin"></span></button>` +
+  `<button type="button" class="tbtn tbtn-dn btn-fall" id="btnBuy2"><span class="tbtn-ic">${TBTN_SVG_DN}</span><span class="tbtn-body"><b>Fall</b><span class="tbtn-pay" id="rfPayDn">—</span><span class="tbtn-sub" id="rfProfDn">quoting…</span></span><span class="tbtn-edge">EDGE</span><span class="tbtn-spin"></span></button>`;
+
+// Open-contract card: server-aligned countdown, barrier distance and live in/out-of-the-money status
+function renderOpenContractCard(id) {
+  const c = openContracts[id], now = Conn.serverNow() / 1000;
+  const hlType = c.type === 'higher' || c.type === 'lower';
+  let progress = 50, remain = '';
+  if (c.durType === 't') { progress = Math.min(100, (c.elapsed / c.durVal) * 100); remain = `${c.elapsed}/${c.durVal} ticks`; }
+  else if (c.expiryT && (c.entryT || c.startTime)) {
+    const s0 = c.entryT || c.startTime, tot = Math.max(1, c.expiryT - s0), left = Math.max(0, c.expiryT - now);
+    progress = Math.min(100, Math.max(0, (1 - left / tot) * 100));
+    remain = left >= 3600 ? Math.floor(left / 3600) + 'h ' + Math.floor(left % 3600 / 60) + 'm' : Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
+  }
+  const winning = c.pnl >= 0, pc = winning ? 'var(--green)' : 'var(--red)';
+  const bar = hlType && isFinite(c.barrierAbs) && isFinite(c.currentSpot) && c.currentSpot ? Math.abs(c.currentSpot - c.barrierAbs) : null;
+  const dec = getSymbolPipSize(c.symbol)[1];
+  return `<div class="open-contract ${winning ? 'is-win' : 'is-loss'}">
+    <div class="oc-header"><span class="oc-market">${c.market}</span><span class="oc-timer">${remain || (c.durVal + c.durType)}</span></div>
+    <div class="oc-row"><span class="oc-label">Type</span><span class="oc-val" style="color:${c.type.includes('rise') || c.type.includes('higher') ? 'var(--green)' : 'var(--red)'}">${c.type.toUpperCase()}${c.barrierStr ? ' @ ' + c.barrierStr : ''}</span></div>
+    <div class="oc-row"><span class="oc-label">Stake → Payout</span><span class="oc-val">${c.stake.toFixed(2)} → ${c.payout.toFixed(2)}</span></div>
+    ${bar != null ? `<div class="oc-row"><span class="oc-label">Spot vs barrier</span><span class="oc-val">${c.currentSpot.toFixed(dec)} · ${bar.toFixed(dec)} away</span></div>` : ''}
+    <div class="oc-row"><span class="oc-label">P&amp;L</span><span class="oc-pnl" style="color:${pc}">${c.pnl >= 0 ? '+' : ''}${c.pnl.toFixed(2)}</span></div>
+    <div class="oc-prog"><div class="oc-prog-fill" style="width:${progress}%"></div></div>
+  </div>`;
 }
 
 // A dropped/re-established WebSocket connection ends every server-side stream,
@@ -9144,6 +9921,7 @@ function handleContractUpdate(poc) {
     tradeHistory.unshift({...c, result:won?'win':'lose', profit, closeTime:Date.now()});
     if(tradeHistory.length>100)tradeHistory.pop();
     delete openContracts[poc.contract_id];
+    if (poc.id) send({forget:poc.id});
     renderRightPanel();
   } else if(activeRTab==='open') renderRightPanel();
 }
@@ -9169,7 +9947,7 @@ function updateTradeButtons() {
     forgetAllProposals();
     // Rise/Fall: show classic full-width buttons at bottom
     sec.style.display='flex';
-    sec.innerHTML='<button class="trade-btn btn-rise" id="btnBuy1">▲ Rise</button><button class="trade-btn btn-fall" id="btnBuy2">▼ Fall</button>';
+    sec.innerHTML=TBTN_RF_HTML;
     document.getElementById('btnBuy1').addEventListener('click',()=>placeTrade('up'));
     document.getElementById('btnBuy2').addEventListener('click',()=>placeTrade('down'));
     if(barSec) barSec.style.display='none';
@@ -9182,6 +9960,7 @@ function updateTradeButtons() {
     ['hlProfitHigher','hlProfitLower'].forEach(id=>{ const e=document.getElementById(id); if(e)e.textContent='loading…'; });
     requestContractsFor(selectedMarket.symbol);
   }
+  try { refreshDurationUI(); EdgeUI.update(true); } catch (e) {}
   updateBarrierUI(); // also clears the chart barrier lines when leaving HL mode
   updateAutoTraderUI();
   updatePayoutPreview();
@@ -9211,19 +9990,7 @@ function renderRightPanel() {
   if(activeRTab==='open'){
     const keys=Object.keys(openContracts);
     if(keys.length===0){el.innerHTML=`<div class="empty-state"><div class="icon">○</div><div class="msg">No Open Contracts</div></div>`;return;}
-    el.innerHTML=keys.map(id=>{
-      const c=openContracts[id];
-      const progress=c.durType==='t'?Math.min(100,(c.elapsed/c.durVal)*100):50;
-      const pc=c.pnl>=0?'var(--green)':'var(--red)';
-      return `<div class="open-contract">
-        <div class="oc-header"><span class="oc-market">${c.market}</span><span class="oc-timer">${c.durVal}${c.durType}</span></div>
-        <div class="oc-row"><span class="oc-label">Type</span><span class="oc-val" style="color:${c.type.includes('rise')||c.type.includes('higher')?'var(--green)':'var(--red)'}">${c.type.toUpperCase()}</span></div>
-        <div class="oc-row"><span class="oc-label">Stake</span><span class="oc-val">${c.stake.toFixed(2)}</span></div>
-        <div class="oc-row"><span class="oc-label">Payout</span><span class="oc-val">${c.payout.toFixed(2)}</span></div>
-        <div class="oc-row"><span class="oc-label">P&L</span><span class="oc-pnl" style="color:${pc}">${c.pnl>=0?'+':''}${c.pnl.toFixed(2)}</span></div>
-        <div class="oc-prog"><div class="oc-prog-fill" style="width:${progress}%"></div></div>
-      </div>`;
-    }).join('');
+    el.innerHTML=keys.map(id=>renderOpenContractCard(id)).join('');
   } else if(activeRTab==='history'){
     if(tradeHistory.length===0){el.innerHTML=`<div class="empty-state"><div class="icon">◷</div><div class="msg">No Trade History</div></div>`;return;}
     el.innerHTML=`<div class="trade-hist-list">`+tradeHistory.map(t=>{
@@ -9770,10 +10537,11 @@ document.getElementById('loginBtn').addEventListener('click',async()=>{
   try{
     apiToken=token; window.__guest=false; // [GUEST]
     await connectDeriv(token, appId);
+    try{localStorage.setItem('dsp-app-id',appId); const st=document.getElementById('staySigned'); if(st&&st.checked) localStorage.setItem('dsp-pat',token); else localStorage.removeItem('dsp-pat');}catch(e){}
     document.getElementById('loginScreen').style.display='none';
     document.getElementById('loginScreen').classList.remove('as-modal');
     document.getElementById('app').style.display='flex';
-    if(window.__appInited) window.__afterLogin(); else initApp(); // [GUEST] upgrade the running session instead of re-initialising
+    window.__afterLogin();
   // re-sync chart theme colors after charts are created
   if (window.__applyTheme) window.__applyTheme(window.__currentTheme());
   } catch(err){
@@ -9787,10 +10555,10 @@ document.getElementById('loginBtn').addEventListener('click',async()=>{
 document.getElementById('apiToken').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('appIdInput').focus();});
 document.getElementById('appIdInput').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('loginBtn').click();});
 
+const TAPE_SYMS = ['R_100','R_50','frxEURUSD','frxGBPUSD','cryBTCUSD'];
 function subscribeTickerTapeBackground() {
-  ['R_100','R_50','frxEURUSD','frxGBPUSD','cryBTCUSD'].forEach(s=>send({ticks:s}));
-  send({active_symbols:'brief',product_type:'basic'});            // full market catalog
-  Object.keys(listSubs).forEach(k=>delete listSubs[k]); syncListSubs(); // restore live prices for the visible list
+  send({active_symbols:'brief',product_type:'basic'});   // full market catalog
+  syncListSubs();                                         // ticker + visible list, each stream opened exactly once
 }
 
 function initApp() {
@@ -9803,11 +10571,12 @@ function initApp() {
   updateTickerTape();
   subscribeToMarket(selectedMarket.symbol);
   initBarrierControls();
+  initDurationControls();
+  EdgeUI.init();
   document.getElementById('autoTradeBtn').addEventListener('click', toggleAutoTrader);
   updateAutoTraderUI();
   resetRiskSession();
   updateRiskUI();
-  setTimeout(subscribeTickerTapeBackground,1500);
 }
 
 document.querySelectorAll('.cat-btn').forEach(btn=>{
@@ -9994,7 +10763,8 @@ document.getElementById('openTradesBadge').addEventListener('click', () => {
 });
 
 document.getElementById('logoutBtn').addEventListener('click',()=>{
-  if(ws)ws.close();
+  Conn.stop();
+  try{localStorage.removeItem('dsp-pat')}catch(e){}
   apiToken=''; derivAppId=''; derivAccountId=''; allAccounts=[];
   document.getElementById('app').style.display='none';
   document.getElementById('loginScreen').style.display='flex';
@@ -10034,40 +10804,7 @@ function isOnMainScreen() {
   return !!((window.__guest || (apiToken && derivAppId)) && appEl && appEl.style.display !== 'none');
 }
 
-setInterval(() => {
-  if (!isOnMainScreen()) { _watchdogToastShown = false; _watchdogNudgeAttempted = false; return; }
-  if (!ws || ws.readyState !== WebSocket.OPEN) return; // a truly closed socket is already handled by onclose's own reconnect flow
-  if (!lastTickReceivedAt) return; // haven't received a first tick yet — nothing to judge staleness against
-
-  const silentFor = Date.now() - lastTickReceivedAt;
-  const dot = document.getElementById('connDot');
-  const statusEl = document.getElementById('connStatus');
-
-  if (silentFor < WATCHDOG_STALE_MS) {
-    // healthy — make sure we're not stuck showing a stale indicator from a previous gap
-    if (dot && dot.classList.contains('stale')) { dot.classList.remove('stale'); if (statusEl) statusEl.textContent='Live'; }
-    _watchdogToastShown = false;
-    _watchdogNudgeAttempted = false;
-    return;
-  }
-
-  // ticks have gone quiet while the socket still reports itself open
-  if (dot) dot.classList.add('stale');
-  if (statusEl) statusEl.textContent = 'No data…';
-  if (!_watchdogToastShown) {
-    _watchdogToastShown = true;
-    showToast('⚠ No live ticks for 20s — connection may be stalled. Checking…', 'warn');
-  }
-
-  if (silentFor >= WATCHDOG_NUDGE_MS && !_watchdogNudgeAttempted) {
-    _watchdogNudgeAttempted = true;
-    // Cheap, non-destructive nudge: re-assert the tick subscription on the existing
-    // socket. If the server-side subscription silently lapsed, this revives it without
-    // tearing down and reconnecting the whole session.
-    try { subscribeToMarket(selectedMarket.symbol); } catch(e) {}
-    showToast('🔄 Refreshing market subscription…', 'info');
-  }
-}, 8000);
+/* connection watchdog → replaced by the Conn manager (heartbeat, liveness, auto-reconnect) */
 
 // Invalidate cached 1m-candle panel dimensions on resize/orientation-change so the
 // next draw re-measures layout instead of drawing into a stale-sized canvas.
@@ -10425,7 +11162,7 @@ function llCountdown(){ const el=document.getElementById('llCd'), a=LL.active; i
   const OWNER_KEY = 'st_sync_owner';
 
   let client = null;
-  try { if (window.supabase) client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON); } catch (e) { client = null; }
+  function ensureClient() { if (client) return client; try { if (window.supabase) client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON); } catch (e) { client = null; } return client; }
 
   async function sha256Hex(text) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -10450,7 +11187,7 @@ function llCountdown(){ const el=document.getElementById('llCd'), a=LL.active; i
   }
 
   async function saveTrade(trade, contractId) {
-    if (!client) return;
+    if (!ensureClient()) return;
     try {
       const owner = await getOwner(false);
       if (!owner) return;
@@ -10461,7 +11198,7 @@ function llCountdown(){ const el=document.getElementById('llCd'), a=LL.active; i
   }
 
   async function loadTrades() {
-    if (!client) return;
+    if (!ensureClient()) return;
     try {
       const owner = await getOwner(false);
       if (!owner) return;
@@ -10508,45 +11245,28 @@ function llCountdown(){ const el=document.getElementById('llCd'), a=LL.active; i
 /* ═══ GUEST MODE — public Deriv feed (no login); login only to trade ═══ */
 (function(){
 'use strict';
-const PUB='wss://api.derivws.com/trading/v1/options/ws/public';
 const B=document.body,$=id=>document.getElementById(id),ls=$('loginScreen');
-let gBusy=false,subOrig=null;
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const setConn=t=>{try{$('connStatus').textContent=t}catch(e){}};
-function resetData(){
-  priceHistory=[];ohlcBars=[];ohlcCurrent=null;signalHistory=[];candle1mData=[];currentCandle1m=null;
-  chartOhlcBars=[];chartOhlcCurrent=null;lastSignal=null;lastAnalysisTime=0;atrHistory=[];
-  currentDecayEpisode=null;decayEpisodeHistory=[];openContracts={};liveProposalSubId=null;
-  try{hideEntryBanner();lastEntryAnnounceDir=null;lastEntryAnnounceTime=0}catch(e){}
-}
-function resub(){
-  if(!window.__appInited){initApp()}
-  else{resetData();subscribeToMarket(selectedMarket.symbol);subscribeTickerTapeBackground();renderRightPanel();updateRiskUI()}
-  if(window.__applyTheme)window.__applyTheme(window.__currentTheme());
-}
-async function guestLoop(first){
-  if(gBusy)return;gBusy=true;
-  while(window.__guest){
-    if(!first)await sleep(3000);first=false;
-    setConn('Connecting…');
-    try{await connectWS(PUB);resub();showToast('● Live market data — log in only when you want to trade','info');break}catch(e){}
-  }
-  gBusy=false;
-}
-window.__guestReconnect=sock=>{if(sock===ws&&window.__guest)guestLoop(false)};
+let subOrig=null;
 window.__enterGuest=()=>{
   window.__guest=true;B.classList.add('guest');
   ls.style.display='none';$('app').style.display='flex';
-  guestLoop(true);
+  Conn.openGuest();
 };
-window.__restoreGuest=()=>{window.__guest=true;B.classList.add('guest');gBusy=false;guestLoop(true)};
-window.__afterLogin=()=>{
-  B.classList.remove('guest');resetData();
-  subscribeToMarket(selectedMarket.symbol);subscribeTickerTapeBackground();
-  updateBalanceUI();renderRightPanel();updateRiskUI();renderAccountSwitcher();
+window.__restoreGuest=()=>{   // a failed login leaves the guest socket untouched — just restore the flags
+  window.__guest=true;B.classList.add('guest');
+  if(Conn.mode()!=='guest'||!Conn.isOpen())Conn.openGuest();
+};
+window.__afterLogin=()=>{      // the authenticated socket is already live (atomic swap) — rebuild every stream on it
+  B.classList.remove('guest');
+  resetSessionData();restoreSession(false);
+  updateBalanceUI();renderAccountSwitcher();renderRightPanel();updateRiskUI();
   if(window.__cloudLoad)setTimeout(window.__cloudLoad,800);
-  if(window.__applyTheme)window.__applyTheme(window.__currentTheme());
   showToast('✓ Logged in — trading enabled','win');
+};
+window.__sessionLost=()=>{     // PAT revoked / expired: drop back to the public feed and ask again
+  try{localStorage.removeItem('dsp-pat')}catch(e){}
+  Conn.stop();window.__enterGuest();
+  setTimeout(()=>{window.__showLogin&&window.__showLogin('Session expired — log in again')},60);
 };
 /* login becomes a dismissible modal */
 const sub=ls.querySelector('.login-logo .sub');subOrig=sub?sub.textContent:'';
@@ -10659,6 +11379,14 @@ const syncTC=()=>{if(tc)tc.setAttribute('content',getComputedStyle(B).getPropert
 [document.documentElement,B].forEach(n=>new MutationObserver(syncTC).observe(n,{attributes:true,attributeFilter:['data-theme']}));syncTC();
 }catch(err){console.warn('[shell]',err)}
 })();
+</script>
+<script id="login-extras">
+(function(){try{
+  var a=localStorage.getItem('dsp-app-id'),p=localStorage.getItem('dsp-pat');
+  if(a)document.getElementById('appIdInput').value=a;
+  if(a&&p){document.getElementById('apiToken').value=p;document.getElementById('staySigned').checked=true;
+    setTimeout(function(){document.getElementById('loginBtn').click()},0);}
+}catch(e){}})();
 </script>
 </body>
 </html>
