@@ -1779,6 +1779,10 @@ input,select{font-family:var(--sans)}
 @media (min-width:560px) and (max-width:900px){
   #sidebar .hl-col .bp-row{flex-wrap:wrap;overflow:visible}
 }
+
+/* history status pill (loading older data / start of history) */
+.ch-status{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;padding:4px 12px;border-radius:999px;font:600 11px/1.2 var(--font,system-ui,sans-serif);color:var(--text,#e8eaed);background:color-mix(in srgb,var(--surface,#10151d) 88%,transparent);border:1px solid var(--border,rgba(255,255,255,.12));box-shadow:0 6px 18px -10px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+.ch-status.on{opacity:1}
 </style>
 </head>
 <body>
@@ -4331,16 +4335,20 @@ class ProChart {
 
   setData(bars, meta) {
     meta = meta || {};
-    const prevN = this.bars.length;
+    const prevN = this.bars.length, prevFirst = this.bars[0];
     const key = meta.key != null ? meta.key : this.meta.key;
-    if (key !== this.meta.key) { this._needFit = true; this.manualY = false; this.cross = null; this.vel = 0; this.anim = null; this._lastObj = null; }
+    const keyChanged = key !== this.meta.key;
+    if (keyChanged) { this._needFit = true; this.manualY = false; this.cross = null; this.vel = 0; this.anim = null; this._lastObj = null; }
     this.meta = Object.assign({}, this.meta, meta, { key });
     this.bars = bars || [];
     const lastObj = this.bars.length ? this.bars[this.bars.length - 1] : null;
     // A new bar opened while the trader is browsing history → keep the same bars on screen.
     if (!this._needFit && prevN > 0 && lastObj && this._lastObj && lastObj !== this._lastObj && this.ro < 0) this.ro -= 1;
     this._lastObj = lastObj;
-    this._recompute();
+    const n2 = this.bars.length, grew = n2 - prevN;
+    if (!keyChanged && n2 > 4000 && this.bars[0] === prevFirst && grew >= 0 && grew <= 50) {
+      this._rcSchedule();            // live tail on a long series: space the full indicator passes by their measured cost
+    } else { if (this._rcT) { clearTimeout(this._rcT); this._rcT = 0; } this._recomputeTimed(); }
     if (this._needFit && this.bars.length >= 2 && this.W) this.fit(false);
     this.requestRender();
   }
@@ -4447,6 +4455,15 @@ class ProChart {
     this._renderLegendRows();
     this.requestRender();
     if (this.opts.onChange) this.opts.onChange(reason);
+  }
+  /* Indicators must never starve the UI, however long the history: a full pass is timed, and the next live-tail pass is
+     spaced so indicators use ≈10% of the main thread at most (the lines trail the newest bar by a moment on huge series). */
+  _recomputeTimed() { const a = performance.now(); this._recompute(); const t = performance.now(); this._rcCost = t - a; this._rcLast = t; }
+  _rcSchedule() {
+    const wait = Math.max(0, (this._rcLast || 0) + Math.max(250, (this._rcCost || 0) * 9) - performance.now());
+    if (this._rcT) return;
+    if (wait <= 0) { this._recomputeTimed(); return; }
+    this._rcT = setTimeout(() => { this._rcT = 0; this._recomputeTimed(); this.requestRender(); }, wait);
   }
   _recompute(only) {
     const bars = this.bars;
@@ -4863,6 +4880,8 @@ class ProChart {
       this._vis.i0 = clamp(Math.floor(this.idxAt(-s)), 0, n - 1);
       this._vis.i1 = clamp(Math.ceil(this.idxAt(this.plotW + s)), 0, n - 1);
       this._vis.i1u = Math.ceil(this.idxAt(this.plotW + s));
+      // within a screen (or 80 bars) of the oldest bar we hold → ask the app for the next older page
+      if (this.opts.onNeedMore && this.idxAt(0) < Math.max(80, this.plotW / s)) this.opts.onNeedMore();
       const vk = this._vis.i0 + ':' + this._vis.i1;
       for (const inst of this.indicators) { const d = IND[inst.type]; if (d.viewDep && inst.visible && inst._vk !== vk && n > 1) { try { inst.data = d.calc(this.bars, inst.params, { i0: this._vis.i0, i1: this._vis.i1 }); } catch (e) { inst.data = null; } inst._vk = vk; } }
       this._targets(this._vis.i0, this._vis.i1);
@@ -6769,7 +6788,8 @@ function renderAccountSwitcher() {
 // ticks, history, list prices, balance, open-contract streams and live quotes after any (re)connect.
 function resetSessionData() {
   priceHistory = []; ohlcBars = []; ohlcCurrent = null; signalHistory = []; candle1mData = []; currentCandle1m = null;
-  chartOhlcBars = []; chartOhlcCurrent = null; lastSignal = null; lastAnalysisTime = 0; atrHistory = [];
+  /* main-chart bars are deliberately kept: after a reconnect the fresh history window is merged into them (gap healed, scroll position kept) */
+  lastSignal = null; lastAnalysisTime = 0; atrHistory = [];
   currentDecayEpisode = null; decayEpisodeHistory = [];
   try { hideEntryBanner(); lastEntryAnnounceDir = null; lastEntryAnnounceTime = 0; } catch (e) {}
 }
@@ -6878,6 +6898,11 @@ function onApiError(msg) {
   }
   if (t === 'proposal') { handleProposalError(msg); return; }
   if (t === 'contracts_for') { handleContractsForError(msg); return; }
+  if ((t === 'candles' || t === 'history') && msg.echo_req && msg.echo_req.passthrough && msg.echo_req.passthrough.purpose === 'chart' && msg.echo_req.passthrough.gen === CH.gen) {
+    if (msg.echo_req.passthrough.page === 'older') { CH.loading = false; CH.exhausted = true; clearTimeout(CH.loadT); chartStatus('No older data available'); }
+    else { toastOnce('hist', 'No chart history for ' + selectedMarket.name + ' — ' + text, 'warn', 10000); chartHistoryFailed(''); }
+    return;
+  }
   if ((t === 'candles' || t === 'history') && msg.echo_req && msg.echo_req.ticks_history === selectedMarket.symbol) {
     toastOnce('hist', 'No chart data for ' + selectedMarket.name + ' — ' + text, 'warn', 10000); return;
   }
@@ -7496,19 +7521,116 @@ function requestHistoricalData(sym) {
   llRequestHistory(sym); // Lloyds AI: 5m/15m/1h candles
 }
 
-// Separate historical request for the MAIN chart's own timeframe (chartGranularitySec),
-// tagged via `passthrough` so its response never gets confused with the AI engine's
-// fixed 1-minute request above — Deriv echoes `passthrough` back verbatim on the
-// response, which is exactly what handleHistoricalCandles/handleHistoricalTicks use
-// to route it. Tick mode (chartGranularitySec === 0) asks Deriv for raw ticks instead
-// of candles — Deriv's `ticks_history` call doesn't accept a `granularity` param at
-// all when style is 'ticks', so that branch omits it entirely rather than sending 0.
+// ═══════════════════════════════════════════════════════════
+// MAIN-CHART HISTORY ENGINE
+// The chart used to ask Deriv for ONE page of 300 bars, trim everything to 500, and never ask again — so only a
+// sliver of history ever existed. Now: page 0 loads Deriv's maximum (5000 per request); scrolling toward the left
+// edge pulls older pages by epoch (`end` = oldest bar we hold) until Deriv has nothing older. Live ticks are held
+// back until page 0 lands and are then replayed in order, so nothing is lost, doubled or invented.
+// Every request carries a generation id so a late reply for a previous symbol/timeframe can never touch the chart.
+// ═══════════════════════════════════════════════════════════
+const CHART_PAGE = 5000;          // Deriv's per-request maximum for ticks_history
+const CHART_MAX_BARS = 100000;    // memory guard — roughly 10 MB of bars; indicators stay fast well past this
+const CH = { gen: 0, ready: false, buf: [], loading: false, exhausted: false, capped: false, wd: null, loadT: null, hideT: null };
+function chartLB(a, e) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m].epoch < e) lo = m + 1; else hi = m; } return lo; }   // first index with epoch >= e
+function chartUB(a, e) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m].epoch <= e) lo = m + 1; else hi = m; } return lo; }   // first index with epoch >  e
+function chartStatus(text, sticky) {
+  const host = document.getElementById('proChartHost'); if (!host) return;
+  let el = document.getElementById('chartHistStatus');
+  if (!el) { el = document.createElement('div'); el.id = 'chartHistStatus'; el.className = 'ch-status'; el.setAttribute('role', 'status'); host.appendChild(el); }
+  clearTimeout(CH.hideT);
+  if (!text) { el.classList.remove('on'); el.textContent = ''; return; }
+  el.textContent = text; el.classList.add('on');
+  if (!sticky) CH.hideT = setTimeout(() => el.classList.remove('on'), 3500);
+}
+function chartParseCandles(raw) {
+  const out = []; (raw || []).forEach(c => {
+    const o = parseFloat(c.open), h = parseFloat(c.high), l = parseFloat(c.low), cl = parseFloat(c.close);
+    if (isFinite(o) && isFinite(h) && isFinite(l) && isFinite(cl) && c.epoch != null) out.push({ o, h, l, c: cl, epoch: +c.epoch });
+  });
+  out.sort((a, b) => a.epoch - b.epoch);
+  return out.filter((b, i) => !i || b.epoch !== out[i - 1].epoch);                     // never two candles for one period
+}
+function chartParseTicks(h) {
+  const out = []; if (h && h.prices && h.times) for (let i = 0; i < h.prices.length; i++) { const p = parseFloat(h.prices[i]); if (isFinite(p)) out.push({ o: p, h: p, l: p, c: p, epoch: +h.times[i] }); }
+  for (let i = 1; i < out.length; i++) if (out[i].epoch < out[i - 1].epoch) { out.sort((a, b) => a.epoch - b.epoch); break; }
+  return out;
+}
+function chartHistSend(sym, end, page) {
+  const base = { ticks_history: sym, end, count: CHART_PAGE, adjust_start_time: 1, passthrough: { purpose: 'chart', gen: CH.gen, page } };
+  if (chartGranularitySec === 0) send(Object.assign(base, { style: 'ticks' }));
+  else send(Object.assign(base, { style: 'candles', granularity: chartGranularitySec }));
+}
+// (Re)start the chart's history for the selected market + timeframe. Existing bars (reconnect) stay on screen and are
+// merged with the fresh window, which also heals any gap the outage left — with real Deriv data only.
 function requestChartHistoricalData(sym) {
-  if (chartGranularitySec === 0) {
-    send({ ticks_history: sym, style: 'ticks', count: 300, end: 'latest', adjust_start_time: 1, passthrough: { purpose: 'chart' } });
-  } else {
-    send({ ticks_history: sym, style: 'candles', granularity: chartGranularitySec, count: 300, end: 'latest', adjust_start_time: 1, passthrough: { purpose: 'chart' } });
+  CH.gen++; CH.ready = false; CH.buf = []; CH.loading = false; CH.exhausted = false; CH.capped = false;
+  clearTimeout(CH.wd); clearTimeout(CH.loadT);
+  if (!chartOhlcBars.length && !chartOhlcCurrent) chartStatus('Loading history…', true);
+  chartHistSend(sym, 'latest', 0);
+  // if Deriv never answers, don't leave the chart dead: go live-only; a late reply still merges in correctly
+  CH.wd = setTimeout(() => { if (!CH.ready) { chartHistoryFailed('timed out'); } }, 15000);
+}
+function chartHistoryFailed(why) {
+  clearTimeout(CH.wd);
+  CH.ready = true; CH.exhausted = true; chartStatus(why ? 'History unavailable (' + why + ') — live ticks only' : '');
+  const b = CH.buf; CH.buf = []; b.forEach(t => buildChartOHLC(t.p, t.e));
+  draw1mCandle(); scheduleChartUpdate();
+}
+function chartHistoryReply(msg, kind) {
+  const pt = msg.echo_req.passthrough;
+  if (pt.gen !== CH.gen) return;                                                        // a reply for a symbol/timeframe we have left
+  if ((kind === 'ticks') !== (chartGranularitySec === 0)) return;
+  if (kind === 'candles' && msg.echo_req.granularity !== chartGranularitySec) return;
+  const rows = kind === 'candles' ? chartParseCandles(msg.candles) : chartParseTicks(msg.history);
+  if (pt.page === 'older') chartApplyOlder(rows); else chartApplyLatest(rows);
+}
+function chartApplyLatest(rows) {
+  clearTimeout(CH.wd);
+  const had = chartOhlcCurrent ? chartOhlcBars.concat([chartOhlcCurrent]) : chartOhlcBars;
+  let out;
+  if (rows.length) {
+    const i = chartLB(had, rows[0].epoch), j = chartUB(had, rows[rows.length - 1].epoch);   // keep what we hold before / after the fresh window
+    out = (i ? had.slice(0, i) : []).concat(rows, j < had.length ? had.slice(j) : []);
+  } else out = had.slice();
+  const cur = out.pop();
+  chartOhlcCurrent = cur ? { ...cur } : null; chartOhlcBars = out;
+  if (!rows.length) CH.exhausted = true;
+  const wasReady = CH.ready; CH.ready = true;
+  chartStatus('');
+  const buf = CH.buf; CH.buf = []; buf.forEach(t => buildChartOHLC(t.p, t.e));           // ticks that arrived while the page was in flight, in order
+  draw1mCandle(); scheduleChartUpdate();
+}
+function chartApplyOlder(rows) {
+  CH.loading = false; clearTimeout(CH.loadT);
+  const first = chartOhlcBars.length ? chartOhlcBars[0] : chartOhlcCurrent;
+  if (!first) return;
+  let take;
+  if (chartGranularitySec > 0) take = rows.filter(b => b.epoch < first.epoch);
+  else {                                                                                 // ticks can share a second: take exactly the ones we don't have yet
+    let k = 0; while (k < chartOhlcBars.length && chartOhlcBars[k].epoch === first.epoch) k++;
+    const eq = rows.filter(b => b.epoch === first.epoch);
+    take = rows.filter(b => b.epoch < first.epoch).concat(eq.slice(0, Math.max(0, eq.length - k)));
   }
+  if (!take.length) { CH.exhausted = true; chartStatus('Start of available history'); return; }
+  chartOhlcBars = take.concat(chartOhlcBars);                                            // prepend — the view is anchored to the newest bar, so it doesn't jump
+  if (chartOhlcBars.length >= CHART_MAX_BARS) { CH.capped = true; chartStatus('Loaded ' + CHART_MAX_BARS.toLocaleString() + ' bars (memory limit)'); }
+  else chartStatus('');
+  scheduleChartUpdate();
+}
+// Called by the chart whenever the visible window is close to its oldest bar.
+function chartLoadOlder() {
+  if (!CH.ready || CH.loading || CH.exhausted || CH.capped || !selectedMarket) return;
+  const first = chartOhlcBars.length ? chartOhlcBars[0] : chartOhlcCurrent; if (!first) return;
+  CH.loading = true; chartStatus('Loading older data…', true);
+  chartHistSend(selectedMarket.symbol, chartGranularitySec === 0 ? first.epoch : first.epoch - 1, 'older');
+  const g = CH.gen; clearTimeout(CH.loadT);
+  CH.loadT = setTimeout(() => { if (CH.gen === g && CH.loading) { CH.loading = false; chartStatus(''); } }, 12000);   // a dropped/limited reply must not freeze paging
+}
+// live tick → main chart. Until page 0 has landed, ticks wait in order instead of forming bars the reply would overwrite.
+function chartOnTick(price, epoch) {
+  if (!CH.ready) { if (CH.buf.length < 5000) CH.buf.push({ p: price, e: epoch }); return; }
+  buildChartOHLC(price, epoch);
 }
 
 function handleHistoricalCandles(msg) {
@@ -7517,6 +7639,7 @@ function handleHistoricalCandles(msg) {
   // otherwise a slow reply for the old symbol can overwrite the new symbol's data.
   if (!sym || sym !== selectedMarket.symbol) return;
   if (msg.echo_req && msg.echo_req.passthrough && msg.echo_req.passthrough.purpose === 'lloyds') { llIngestHistory(msg); return; }
+  if (msg.echo_req && msg.echo_req.passthrough && msg.echo_req.passthrough.purpose === 'chart') { chartHistoryReply(msg, 'candles'); return; }
   const raw = msg.candles;
   if (!raw || !raw.length) return;
   const bars = raw.map(c => ({ o:parseFloat(c.open), h:parseFloat(c.high), l:parseFloat(c.low), c:parseFloat(c.close), epoch:c.epoch }))
@@ -7527,19 +7650,6 @@ function handleHistoricalCandles(msg) {
   // a duplicate bar for the same minute.
   const last = bars[bars.length - 1];
   const closed = bars.slice(0, -1);
-
-  const isChartRequest = msg.echo_req && msg.echo_req.passthrough && msg.echo_req.passthrough.purpose === 'chart';
-  if (isChartRequest) {
-    // Only apply if this reply still matches the currently-selected timeframe —
-    // a slow reply for a timeframe the person has since switched away from must
-    // not overwrite the newer selection's data.
-    if (msg.echo_req.granularity !== chartGranularitySec) return;
-    chartOhlcBars = closed.slice(-500);
-    chartOhlcCurrent = { ...last };
-    draw1mCandle();
-    scheduleChartUpdate();
-    return;
-  }
 
   ohlcBars = closed.slice(-500);
   ohlcCurrent = { ...last };
@@ -7554,27 +7664,9 @@ function handleHistoricalCandles(msg) {
 function handleHistoricalTicks(msg) {
   const sym = msg.echo_req && msg.echo_req.ticks_history;
   if (!sym || sym !== selectedMarket.symbol) return;
+  if (msg.echo_req && msg.echo_req.passthrough && msg.echo_req.passthrough.purpose === 'chart') { chartHistoryReply(msg, 'ticks'); return; }
   const h = msg.history;
   if (!h || !h.prices || !h.times || !h.prices.length) return;
-
-  // Tick-mode chart history: this same 'history' response shape is also what
-  // the MAIN chart uses when the "1t" (1 tick) timeframe is selected, tagged
-  // via passthrough exactly like the candles path above. Each tick becomes
-  // its own flat OHLC bar (o=h=l=c=price) — there's no aggregation to do.
-  const isChartRequest = msg.echo_req && msg.echo_req.passthrough && msg.echo_req.passthrough.purpose === 'chart';
-  if (isChartRequest) {
-    // Ignore a stale reply for a timeframe the person has since switched away from.
-    if (chartGranularitySec !== 0) return;
-    const bars = h.prices.map((p,i) => { const price = parseFloat(p); return { o:price, h:price, l:price, c:price, epoch:h.times[i] }; })
-                          .filter(b => !isNaN(b.c));
-    if (!bars.length) return;
-    const last = bars[bars.length - 1];
-    chartOhlcBars = bars.slice(0, -1).slice(-500);
-    chartOhlcCurrent = { ...last };
-    draw1mCandle();
-    scheduleChartUpdate();
-    return;
-  }
 
   priceHistory = h.prices.map((p,i) => ({ price: parseFloat(p), time: h.times[i] })).slice(-800);
   const lastPrice = priceHistory.length ? priceHistory[priceHistory.length-1].price : null;
@@ -7617,7 +7709,7 @@ function handleTick(tick) {
   llOnTick(price, epoch); // Lloyds AI: multi-TF aggregation, sample resolution, live invalidation
 
   // build OHLC bars for the MAIN chart at whatever timeframe is currently selected
-  buildChartOHLC(price, epoch);
+  chartOnTick(price, epoch);
 
   // build 1-minute candles for visual panel
   const minuteEpoch = Math.floor(epoch/60)*60;
@@ -7680,6 +7772,7 @@ function initCharts() {
     onSettings: id => openIndSettings(id),
     onDrawingsChange: list => saveDrawings(list),
     onTradeClick: () => { const b = document.getElementById('openTradesBadge'); if (b) b.click(); },
+    onNeedMore: () => chartLoadOlder(),
   });
   proChart.setSmartTags(smartTagDisplay);
   proChart.load(prefs && Array.isArray(prefs.inds) ? prefs.inds : EDGE_DEFAULT_INDICATORS);
@@ -7728,11 +7821,21 @@ function lastFinite(arr) {
   return null;
 }
 
+// closed bars + the forming bar as ONE array. The array is rebuilt only when bars were added/replaced; a plain tick just
+// swaps the last element, so a long history costs nothing per tick.
+let _comboSrc = null, _comboLen = -1, _combo = [];
+function chartBarsForDraw() {
+  const cur = chartOhlcCurrent, base = chartOhlcBars;
+  if (!cur) return base;
+  if (_comboSrc !== base || _comboLen !== base.length) { _combo = base.concat([cur]); _comboSrc = base; _comboLen = base.length; }
+  else _combo[_combo.length - 1] = cur;
+  return _combo;
+}
 function updateCharts() {
   if (!proChart) return;
   // The chart + every indicator is computed from the bars of the SELECTED timeframe. The AI
   // engine is untouched: it keeps reading its own fixed 1-minute ohlcBars.
-  const bars = chartOhlcCurrent ? chartOhlcBars.concat([chartOhlcCurrent]) : chartOhlcBars;
+  const bars = chartBarsForDraw();
   const sym = selectedMarket.symbol;
   if (sym !== _drawSym) { _drawSym = sym; proChart.setDrawings(loadDrawings(sym)); }
   proChart.setData(bars, {
@@ -8261,26 +8364,25 @@ function buildOHLC(price, epoch) {
 // is the special "1 tick" mode: every tick is its own bar (o=h=l=c=price),
 // no time bucketing at all — exactly like Deriv's Tick chart.
 function buildChartOHLC(price, epoch) {
+  const cur = chartOhlcCurrent;
   if (chartGranularitySec === 0) {
-    if (chartOhlcCurrent) {
-      chartOhlcBars.push({ ...chartOhlcCurrent });
-      if (chartOhlcBars.length > 500) chartOhlcBars.shift();
-    }
+    // a tick we already hold (history/stream overlap, replay after a reconnect) must not be drawn twice
+    if (cur && (epoch < cur.epoch || (epoch === cur.epoch && price === cur.c))) return;
+    if (cur) chartOhlcBars.push(cur);
     chartOhlcCurrent = { o: price, h: price, l: price, c: price, epoch };
-    return;
-  }
-  const barEpoch = Math.floor(epoch / chartGranularitySec) * chartGranularitySec;
-  if (!chartOhlcCurrent || chartOhlcCurrent.epoch !== barEpoch) {
-    if (chartOhlcCurrent) {
-      chartOhlcBars.push({ ...chartOhlcCurrent });
-      if (chartOhlcBars.length > 500) chartOhlcBars.shift();
-    }
-    chartOhlcCurrent = { o: price, h: price, l: price, c: price, epoch: barEpoch };
   } else {
-    chartOhlcCurrent.h = Math.max(chartOhlcCurrent.h, price);
-    chartOhlcCurrent.l = Math.min(chartOhlcCurrent.l, price);
-    chartOhlcCurrent.c = price;
+    const barEpoch = Math.floor(epoch / chartGranularitySec) * chartGranularitySec;
+    if (cur && barEpoch < cur.epoch) return;                  // belongs to a bar that is already closed — never reorder history
+    if (!cur || cur.epoch !== barEpoch) {
+      if (cur) chartOhlcBars.push(cur);
+      chartOhlcCurrent = { o: price, h: price, l: price, c: price, epoch: barEpoch };
+    } else {
+      cur.h = Math.max(cur.h, price);
+      cur.l = Math.min(cur.l, price);
+      cur.c = price;
+    }
   }
+  if (chartOhlcBars.length > CHART_MAX_BARS + 1000) chartOhlcBars = chartOhlcBars.slice(-CHART_MAX_BARS);   // batched trim keeps memory bounded on very long sessions
 }
 
 // Human-readable label for a chart bar's epoch, adapted to the bar's own
