@@ -21,6 +21,9 @@
  10419  JS — cloud sync (Supabase)
  10503  JS — guest mode + Android shell (nav, sheets, install)
 
+ ADAPTIVE TRADE LAYOUT (mobile drawer + compact Higher/Lower bar, desktop right sidebar + rail):
+    CSS  <style id="trade-dock-css"> (last style block) · HTML  #tradeDock (end of .workspace) · JS  <script id="trade-dock-js"> (end of body)
+
  SEARCH TAGS
   [GUEST]  hooks that let the app run on the public Deriv feed without logging in
   Guest mode: public WebSocket by default; login popup appears only when you place a trade
@@ -1784,6 +1787,164 @@ input,select{font-family:var(--sans)}
 .ch-status{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;padding:4px 12px;border-radius:999px;font:600 11px/1.2 var(--font,system-ui,sans-serif);color:var(--text,#e8eaed);background:color-mix(in srgb,var(--surface,#10151d) 88%,transparent);border:1px solid var(--border,rgba(255,255,255,.12));box-shadow:0 6px 18px -10px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
 .ch-status.on{opacity:1}
 </style>
+<style id="trade-dock-css">
+/* ═══════════════════════════════════════════════════════════════════════════
+   ADAPTIVE TRADE LAYOUT  (additive layer — loaded last; no trading logic here)
+   · phones / small tablets (≤900px): trade panel = bottom drawer (expand · collapse) +
+     a compact fixed bar that keeps only the Higher/Lower (or Rise/Fall) buttons
+   · desktop / wide tablets (≥901px): chart LEFT, trade panel as a RIGHT sidebar that
+     collapses into a slim rail holding the same two buttons
+   The real panel, inputs and buttons are never moved, rebuilt or duplicated, so every
+   value survives collapse / expand. The dock's buttons simply click the real ones.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root{
+  /* type scale for the trade controls */
+  --fs-2xs:.625rem;--fs-xs:.6875rem;--fs-sm:.75rem;--fs-md:.8125rem;--fs-lg:.9375rem;--fs-xl:1.125rem;
+  /* spacing + radii */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;
+  --td-r:12px;--td-bar-h:58px;--td-rail-w:clamp(88px,7vw,108px);
+  --td-ease:cubic-bezier(.2,.8,.2,1);
+}
+
+/* ── dock (shared look) ───────────────────────────────────────────────── */
+.trade-dock{display:none}
+.trade-dock [hidden]{display:none!important}
+.td-btn,.td-cfg{font-family:var(--sans);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.td-cfg{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--td-r);border:1px solid var(--border2);background:var(--surface2);color:var(--text);padding:0}
+.td-cfg svg{width:20px;height:20px;flex:none;color:var(--cyan)}
+.td-cfg-l{display:none;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
+.td-btn{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:0 12px;border-radius:var(--td-r);border:1px solid rgba(255,255,255,.16);color:#fff;overflow:hidden;text-align:left;transition:filter .15s,box-shadow .2s,opacity .15s}
+.td-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 55%);pointer-events:none}
+.td-btn[data-k="hi"]{background:linear-gradient(150deg,#46d0ff 0%,#3b63f2 100%);box-shadow:0 8px 18px -12px rgba(76,201,240,.8),inset 0 1px 0 rgba(255,255,255,.3)}
+.td-btn[data-k="lo"]{background:linear-gradient(150deg,#ffb257 0%,#e4551a 100%);box-shadow:0 8px 18px -12px rgba(255,159,69,.8),inset 0 1px 0 rgba(255,255,255,.3)}
+.td-btn[data-k="up"]{background:linear-gradient(150deg,#12e0a0 0%,#07966a 100%);box-shadow:0 8px 18px -12px rgba(29,233,166,.8),inset 0 1px 0 rgba(255,255,255,.3)}
+.td-btn[data-k="dn"]{background:linear-gradient(150deg,#ff6a86 0%,#d12b4f 100%);box-shadow:0 8px 18px -12px rgba(255,82,113,.8),inset 0 1px 0 rgba(255,255,255,.3)}
+.td-btn:hover{filter:brightness(1.07)}
+.td-btn.is-busy{opacity:.55;pointer-events:none}
+.td-btn.edge-hot{box-shadow:0 0 0 2px #fff,0 0 20px 2px rgba(255,255,255,.35);animation:edgePulse 1.2s ease-in-out infinite}
+.td-ic{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:8px;background:rgba(0,0,0,.22)}
+.td-ic svg{width:15px;height:15px}
+.td-tx{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.1}
+.td-lbl{font-size:var(--fs-xs);font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.95;white-space:nowrap}
+.td-pay{font:800 var(--fs-lg)/1.1 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.25)}
+.td-sub{display:none;max-width:100%;font-size:var(--fs-2xs);font-weight:500;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* drawer-only header controls (hidden on desktop) */
+#sidebar .sb-head .tp-only-m{display:none}
+
+/* ── PHONES + SMALL TABLETS (≤900px): bottom drawer + compact bar ─────── */
+@media (max-width:900px){
+  :root{--dock-h:var(--td-bar-h)}
+  /* the compact bar's height is always reserved, so the chart never resizes when the drawer opens or closes */
+  #app{padding-bottom:calc(var(--bn-h) + var(--sab) + var(--dock-h))}
+  #app.fullscreen-chart-mode{padding-bottom:0}
+  #app.fullscreen-chart-mode .trade-dock{display:none!important}
+  body.in-app .trade-dock{display:grid}
+  /* Higher | settings | Lower. The settings slot is the part above the nav's raised centre "Trade" button, so that button never touches a trade button */
+  .trade-dock{position:fixed;left:0;right:0;bottom:calc(var(--bn-h) + var(--sab));z-index:45;box-sizing:border-box;height:var(--dock-h);
+    grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);grid-template-areas:"up cfg dn";column-gap:var(--sp-2);align-items:start;
+    padding:6px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));
+    background:color-mix(in srgb,var(--surface) 94%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid var(--border)}
+  #tdUp{grid-area:up}#tdDn{grid-area:dn}
+  .td-cfg{grid-area:cfg;width:44px;height:34px}
+  .td-btn{height:44px}
+  #toastContainer{bottom:calc(var(--bn-h) + var(--sab) + var(--dock-h) + 12px)}
+
+  /* drawer: no dimming (the chart stays readable above it), shorter by default, taller on request */
+  body.v-trade #app::after{opacity:0;pointer-events:none}
+  body.tp-tall{--tp-h:92dvh}
+  .sidebar,.sidebar.sb-collapsed{height:min(var(--tp-h,max(74dvh,560px)),calc(100dvh - var(--sat) - 24px));transition:transform .5s var(--ease),box-shadow .5s,height .34s var(--ease)}
+  #sidebar .sb-head{position:sticky;top:26px;z-index:6;gap:6px;padding:2px 12px 8px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
+  #sidebar .sb-head span{font-size:var(--fs-lg);font-weight:700;letter-spacing:.01em;text-transform:none;color:var(--text)}
+  #sidebar .sb-head .tp-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;height:36px;min-width:36px;padding:0 12px;border-radius:18px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);font:600 var(--fs-sm) var(--sans);cursor:pointer}
+  #sidebar .sb-head #tpTallBtn{width:36px;padding:0}
+  #sidebar .sb-head .tp-btn svg{width:16px;height:16px;flex:none}
+  #tpTallBtn svg{transition:transform .3s var(--ease)}
+  body.tp-tall #tpTallBtn svg{transform:rotate(180deg)}
+}
+/* short phones: the pinned footer would take most of the drawer, so let it scroll with the settings instead
+   (Higher/Lower stay one tap away on the compact bar once the drawer is collapsed) */
+@media (max-width:900px) and (max-height:900px){
+  #sidebar .sidebar-footer{position:static;box-shadow:none}
+}
+/* small tablets: keep controls a comfortable width instead of stretching them edge to edge */
+@media (min-width:640px) and (max-width:900px){
+  .trade-dock{left:0;right:0;margin-inline:auto;width:min(100%,640px);border:1px solid var(--border);border-bottom:0;border-radius:18px 18px 0 0}
+  #sidebar.sidebar{left:0!important;right:0!important;margin-inline:auto;width:min(100%,640px)!important}
+}
+/* landscape phones: slimmer bar so the chart keeps its height */
+@media (max-width:900px) and (max-height:480px){
+  :root{--td-bar-h:52px}
+  .td-btn{height:38px}
+  .td-cfg{height:28px}
+  .td-ic{display:none}
+  .td-pay{font-size:var(--fs-md)}
+}
+
+/* ── DESKTOP + WIDE TABLETS (≥901px): chart left · trade sidebar right ── */
+@media (min-width:901px){
+  :root{--sidebar-w:clamp(264px,21vw,336px)}
+  .chart-panel{order:1}
+  .right-panel{order:2}
+  .sidebar{order:3;border-right:0;border-left:1px solid var(--border)}
+  .sidebar.sb-collapsed{border-left-width:0!important}
+  .sidebar-resizer{right:auto;left:-3px}
+  .sb-edge{display:none!important}                 /* the rail's Settings button replaces the old edge tab */
+  #sbToggleBtn{order:99}                           /* sits at the right end of the toolbar, next to the sidebar it controls */
+  #sbToggleBtn svg,#sbCollapseBtn svg{transform:scaleX(-1)}
+  body.sb-collapsed .draw-tb{left:8px}
+
+  /* slim rail: appears exactly where the sidebar was, with the essential trade buttons */
+  .trade-dock{order:4;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:var(--sp-3);width:0;padding:var(--sp-3) 0;overflow:hidden;opacity:0;visibility:hidden;
+    border-left:0 solid var(--border);background:var(--surface);
+    transition:width .26s var(--td-ease),padding .26s var(--td-ease),opacity .2s,visibility 0s linear .26s}
+  body.sb-collapsed .trade-dock{width:var(--td-rail-w);padding:var(--sp-3) var(--sp-2);opacity:1;visibility:visible;border-left-width:1px;transition-delay:0s}
+  #app.fullscreen-chart-mode .trade-dock{display:none}
+  .td-cfg{flex:none;flex-direction:column;gap:3px;height:52px;min-width:calc(var(--td-rail-w) - 16px)}
+  .td-cfg-l{display:block}
+  .td-btn{flex:none;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-width:calc(var(--td-rail-w) - 16px);min-height:112px;padding:10px 9px;border-radius:14px}
+  .td-tx{width:100%;gap:3px}
+  .td-pay{font-size:var(--fs-xl)}
+  .td-sub{display:block}
+}
+
+/* ── type, spacing and touch sizing for the trade controls ──────────────── */
+#sidebar{font-size:var(--fs-md);line-height:1.35}
+#sidebar .sec{padding:var(--sp-2) var(--sp-3)}
+#sidebar .sec-title{font-size:var(--fs-xs);font-weight:700;letter-spacing:.12em;margin-bottom:6px}
+#sidebar .dur-select,#sidebar .dur-input,#sidebar .stake-input{height:34px;font-size:var(--fs-md);font-weight:600;border-radius:10px!important}
+#sidebar .stake-input,#sidebar .dur-input,#sidebar .barrier-input,#sidebar .payout-val{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#sidebar .stake-input{font-size:var(--fs-lg);font-weight:700}
+#sidebar .tt-btn{min-height:36px;font-size:var(--fs-md)}
+#sidebar .q-btn{min-height:30px;font-size:var(--fs-sm)}
+#sidebar .dchip{min-height:28px;font-size:var(--fs-xs)}
+#sidebar .payout-val{font-size:var(--fs-md);font-weight:700}
+#sidebar .payout-lbl{font-size:var(--fs-xs)}
+#sidebar .dur-info,#sidebar .edge-meta,#sidebar .edge-note{font-size:var(--fs-xs)}
+#sidebar .hl-lbl,#sidebar .hl-abs{font-size:var(--fs-xs)}
+#sidebar .hl-col .barrier-input{font-size:var(--fs-md);font-weight:600}
+#sidebar .hl-col .tbtn-pay,#sidebar .trade-btns .tbtn-pay{font-variant-numeric:tabular-nums}
+#sidebar .auto-status{font-size:var(--fs-xs)}
+@media (pointer:coarse),(max-width:900px){
+  #sidebar .dur-select,#sidebar .dur-input,#sidebar .stake-input{height:42px;font-size:1rem}
+  #sidebar .dur-row{grid-template-columns:minmax(0,1fr) 64px}
+  #sidebar .tt-btn{min-height:42px}
+  #sidebar .q-btn{min-height:40px;font-size:var(--fs-md)}
+  #sidebar .dchip{min-height:34px;padding:0 12px;font-size:var(--fs-sm)}
+  #sidebar .cat-btn{min-height:36px}
+  #sidebar .barrier-step,#sidebar .hl-col .barrier-step{width:clamp(34px,10.5vw,40px);height:clamp(34px,10.5vw,40px);font-size:1.125rem}
+  #sidebar .hl-col .barrier-field{height:clamp(34px,10.5vw,40px)}
+  #sidebar .hl-col .barrier-input{height:clamp(32px,10vw,38px);font-size:clamp(.875rem,3.9vw,1rem)}
+  #sidebar .hl-col .bp-btn,#sidebar .tag-vis-btn{min-height:30px;padding:0 10px;font-size:var(--fs-xs)}
+  #sidebar .edge-actions button{min-height:40px;font-size:var(--fs-sm)}
+  #sidebar .edge-ibtn{width:32px;height:32px}
+  #sidebar .auto-btn{min-height:46px;font-size:var(--fs-md)}
+}
+@media (prefers-reduced-motion:reduce){
+  .trade-dock,.td-btn,.sidebar,#tpTallBtn svg{transition-duration:.01ms!important}
+  .td-btn.edge-hot{animation:none}
+}
+</style>
 </head>
 <body>
 
@@ -1855,7 +2016,7 @@ input,select{font-family:var(--sans)}
       <!-- drag handle -->
       <div class="sidebar-resizer" id="sidebarResizer"></div>
 
-      <div class="sb-head"><span>Trade panel</span><button id="sbCollapseBtn" title="Hide the trade panel (Ctrl+B)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button></div>
+      <div class="sb-head"><span>Trade panel</span><button id="sbCollapseBtn" title="Hide the trade panel (Ctrl+B)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button><button type="button" class="tp-btn tp-only-m" id="tpTallBtn" aria-pressed="false" title="Expand panel" aria-label="Expand panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="tp-btn tp-only-m" id="tpCloseBtn" aria-label="Collapse trade panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span>Collapse</span></button></div>
 
       <!-- scrollable content -->
       <div class="sidebar-scroll">
@@ -2134,6 +2295,15 @@ input,select{font-family:var(--sans)}
       <div id="llHost" style="display:none"></div>
       <div id="atHost" style="display:none"></div>
       <div class="right-content" id="rightContent"></div>
+    </div>
+
+    <!-- ── TRADE DOCK ── compact Higher/Lower (or Rise/Fall) buttons. Mobile: fixed bar above the bottom nav.
+         Desktop: slim right-hand rail shown while the trade sidebar is collapsed. Buttons only forward clicks
+         to the real trade buttons in the panel, so there is exactly one set of trade handlers. -->
+    <div class="trade-dock" id="tradeDock" role="toolbar" aria-label="Quick trade">
+      <button type="button" class="td-cfg" id="tdCfg" aria-label="Open trade settings" title="Trade settings (Ctrl+B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg><span class="td-cfg-l">Settings</span></button>
+      <button type="button" class="td-btn" id="tdUp" data-k="hi"><span class="td-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></span><span class="td-tx"><span class="td-lbl">Higher</span><span class="td-pay">—</span><span class="td-sub"></span></span></button>
+      <button type="button" class="td-btn" id="tdDn" data-k="lo"><span class="td-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10M17 9v8H9"/></svg></span><span class="td-tx"><span class="td-lbl">Lower</span><span class="td-pay">—</span><span class="td-sub"></span></span></button>
     </div>
 
   </div><!-- /workspace -->
@@ -11092,7 +11262,7 @@ function showToast(msg,type='info') {
   });
   document.addEventListener('mousemove',e=>{
     if(!dragging)return;
-    const w=Math.min(360,Math.max(180,startW+(e.clientX-startX)));
+    const w=Math.min(360,Math.max(180,startW-(e.clientX-startX)));   // sidebar is on the right: drag left = wider
     sidebar.style.width=w+'px';
     document.documentElement.style.setProperty('--sidebar-w',w+'px');
   });
@@ -11974,6 +12144,7 @@ function setView(v,fromPop){
  else if(!is&&was&&!fromPop&&pushed){pushed=false;history.back()}
 }
 addEventListener('popstate',()=>{pushed=false;if(cur!=='chart')setView('chart',true)});
+window.__dspView={set:setView,get:()=>cur}; /* used by the trade dock */
 nav.addEventListener('click',e=>{const b=e.target.closest('.bn-item');if(!b)return;vib();const v=b.dataset.v;setView(v===cur&&v!=='chart'?'chart':v)});
 app&&app.addEventListener('click',e=>{if(e.target===app&&cur!=='chart')setView('chart')}); /* tap the dimmed area to close */
 more.addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;vib();const a=t.dataset.a,go=id=>{const x=document.getElementById(id);if(x)x.click()};
@@ -12088,6 +12259,81 @@ const syncTC=()=>{if(tc)tc.setAttribute('content',getComputedStyle(B).getPropert
     document.addEventListener('visibilitychange', function () { if (!document.hidden) r.update().catch(function () {}); });
   }).catch(function (e) { console.warn('[pwa] service worker not registered:', e && e.message); });
   window.__pwa = { reg: function () { return reg; } };
+})();
+</script>
+<script id="trade-dock-js">
+/* ════════════════════════════════════════════════════════════
+   TRADE DOCK — compact Higher/Lower bar (mobile) + slim rail (desktop), drawer controls.
+   Presentation only: it mirrors the real buttons' labels/quotes and forwards clicks to them,
+   so stake, duration, barriers, Edge Engine, Auto Trade, risk and placeTrade() are untouched.
+   ════════════════════════════════════════════════════════════ */
+(function(){
+'use strict';
+try{
+const $=id=>document.getElementById(id),B=document.body;
+const dock=$('tradeDock'),up=$('tdUp'),dn=$('tdDn'),cfg=$('tdCfg'),bar=$('barrierSection'),tradeBtns=$('tradeBtns');
+if(!dock||!up||!dn||!cfg)return;
+const mobile=matchMedia('(max-width:900px)');
+const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+const setText=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t};
+
+/* which real pair is live: Higher/Lower cards or Rise/Fall buttons (decided by the panel itself) */
+const isHL=()=>!!bar&&getComputedStyle(bar).display!=='none';
+function srcFor(side){const hl=isHL();return $(hl?(side==='up'?'hlBtnHigher':'hlBtnLower'):(side==='up'?'btnBuy1':'btnBuy2'))}
+
+function paint(btn,side){
+  const src=srcFor(side),hl=isHL();
+  btn.hidden=!src;if(!src)return;
+  btn.dataset.k=hl?(side==='up'?'hi':'lo'):(side==='up'?'up':'dn');
+  const q=s=>{const e=src.querySelector(s);return e?e.textContent:''};
+  setText(btn.querySelector('.td-lbl'),q('.tbtn-body b')||(side==='up'?'Higher':'Lower'));
+  setText(btn.querySelector('.td-pay'),q('.tbtn-pay')||'—');
+  setText(btn.querySelector('.td-sub'),q('.tbtn-sub'));
+  btn.classList.toggle('edge-hot',src.classList.contains('edge-hot'));
+  btn.classList.toggle('is-busy',src.classList.contains('is-busy'));
+  const ic=src.querySelector('.tbtn-ic svg'),mine=btn.querySelector('.td-ic');
+  if(ic&&mine&&mine.dataset.sig!==hl+side){mine.innerHTML=ic.outerHTML;mine.dataset.sig=hl+side}
+}
+let raf=0;
+function sync(){raf=0;paint(up,'up');paint(dn,'down')}
+const schedule=()=>{if(!raf)raf=requestAnimationFrame(sync)};
+
+/* mirror: quotes, labels, glow and busy state of the real buttons; Rise/Fall buttons are rebuilt by the app on a contract-type switch */
+const mo=new MutationObserver(schedule);
+const opts={subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style']};
+if(tradeBtns)mo.observe(tradeBtns,opts);                       /* Rise/Fall pair */
+['hlBtnHigher','hlBtnLower'].forEach(id=>{const e=$(id);if(e)mo.observe(e,opts)});   /* Higher/Lower pair */
+if(bar)mo.observe(bar,{attributes:true,attributeFilter:['style']});  /* which pair is showing */
+sync();
+
+/* tap → the real button's own handler (placeTrade with the configured stake / duration / barrier) */
+function fire(side){const src=srcFor(side);if(!src)return;vib();src.click()}
+up.addEventListener('click',()=>fire('up'));
+dn.addEventListener('click',()=>fire('down'));
+
+/* settings / expand: phones open the drawer, desktop re-opens the sidebar through its existing toggle */
+cfg.addEventListener('click',()=>{
+  if(mobile.matches){vib();window.__dspView&&window.__dspView.set('trade')}
+  else{const t=$('sbToggleBtn');t&&t.click()}
+});
+
+/* drawer header: collapse to the compact bar · expand taller / shrink */
+const closeBtn=$('tpCloseBtn'),tallBtn=$('tpTallBtn'),TK='dsp-tp-tall';
+function setTall(v,save){
+  B.classList.toggle('tp-tall',v);
+  if(tallBtn){tallBtn.setAttribute('aria-pressed',v?'true':'false');tallBtn.title=v?'Shrink panel':'Expand panel';tallBtn.setAttribute('aria-label',tallBtn.title)}
+  if(save){try{localStorage.setItem(TK,v?'1':'0')}catch(e){}}
+}
+try{setTall(localStorage.getItem(TK)==='1',false)}catch(e){setTall(false,false)}
+if(tallBtn)tallBtn.addEventListener('click',()=>{vib();setTall(!B.classList.contains('tp-tall'),true)});
+if(closeBtn)closeBtn.addEventListener('click',()=>{vib();window.__dspView&&window.__dspView.set('chart')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobile.matches&&B.classList.contains('v-trade')&&window.__dspView)window.__dspView.set('chart')});
+
+/* chart: its own ResizeObserver does the real work; this only nudges it after a breakpoint switch (rotate / window resize) */
+function nudge(){let n=0;const t=()=>{try{if(typeof proChart!=='undefined'&&proChart)proChart.resize()}catch(e){}if(++n<4)requestAnimationFrame(t)};requestAnimationFrame(t)}
+(mobile.addEventListener?mobile.addEventListener('change',nudge):mobile.addListener(nudge));
+dock.addEventListener('transitionend',e=>{if(e.target===dock&&e.propertyName==='width')nudge()});
+}catch(err){console.warn('[trade-dock]',err)}
 })();
 </script>
 </body>
