@@ -6311,7 +6311,6 @@ let chartGranularitySec = 60;    // seconds per bar on the main chart; 0 = "1 ti
 let chartOhlcBars = [];          // closed bars at chartGranularitySec, for the main chart only
 let chartOhlcCurrent = null;     // in-progress bar for the main chart
 let proChart=null;   // ProChart instance (see initCharts)
-let currentTickSubscriptionId = null;
 // Two fully independent barrier configs, one per trade button. Deriv's Higher/Lower
 // contract type (which side wins) and the barrier's position relative to spot
 // (above/below) are genuinely independent choices — you can buy Higher with a
@@ -6416,8 +6415,41 @@ function tagMarkets() { Object.keys(MARKETS).forEach(k => MARKETS[k].forEach(m =
 tagMarkets();
 const symInfo = {};            // symbol → { dec, open } from active_symbols
 const mktBase = {};            // first price seen this session → change % shown in the list
-const listSubs = {};           // symbols streamed only to keep the visible list's prices live
-let listVisible = [];
+let listVisible = [];           // symbols currently shown in the market list (their streams are owned by TickMgr)
+
+// ═════════════════════════════════════════════════
+// PERSISTENT MARKET SELECTION
+// The last selected market is saved on every selection and restored synchronously at load — before the connection
+// opens — so every path that follows (guest feed, PAT auto-login, reconnect, account switch) streams the restored
+// market. Missing / corrupted / outdated saved data never breaks start-up: it is discarded and the default is used.
+// ═════════════════════════════════════════════════
+const LAST_MARKET_KEY = 'dsp-last-market';
+const DEFAULT_MARKET = { symbol: 'R_100', name: 'Volatility 100', type: 'synthetic' };
+let restoredFromSaved = false;   // selectedMarket came from storage and the person has not chosen anything since
+let restoredUnverified = false;  // …and it is not in the static catalog, so the live active_symbols list must confirm it
+function saveLastMarket() {
+  try { localStorage.setItem(LAST_MARKET_KEY, JSON.stringify({ v: 1, symbol: selectedMarket.symbol, name: selectedMarket.name, type: selectedMarket.type, ts: Date.now() })); } catch (e) {}
+}
+function clearLastMarket() { try { localStorage.removeItem(LAST_MARKET_KEY); } catch (e) {} }
+function loadLastMarket() {
+  let raw = null;
+  try { raw = localStorage.getItem(LAST_MARKET_KEY); } catch (e) { return null; }          // storage blocked (private mode…) → default market
+  if (raw == null) return null;
+  let o = null;
+  try { o = JSON.parse(raw); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object' || o.v !== 1 || typeof o.symbol !== 'string' || !/^[A-Za-z0-9_]{2,40}$/.test(o.symbol)) { clearLastMarket(); return null; }
+  const known = marketByCat(o.symbol);
+  if (known) return { symbol: known.symbol, name: known.name, type: known.cat, known: true };   // the catalog's own name/category win over stored text
+  if (typeof o.type !== 'string' || !Object.prototype.hasOwnProperty.call(MARKETS, o.type)) { clearLastMarket(); return null; }
+  const nm = (typeof o.name === 'string' ? o.name : '').replace(/[^\w\s\/().&-]/g, '').trim().slice(0, 60);
+  return { symbol: o.symbol, name: nm || o.symbol, type: o.type, known: false };
+}
+(function restoreLastMarket() {
+  const m = loadLastMarket(); if (!m) return;
+  selectedMarket = { symbol: m.symbol, name: m.name, type: m.type };
+  if (MARKETS[m.type] && MARKETS[m.type].length) currentCategory = m.type;                  // list opens on the restored market's tab
+  restoredFromSaved = true; restoredUnverified = !m.known;
+})();
 
 function symDecimals(sym) {
   const i = symInfo[sym]; if (i && i.dec != null) return i.dec;
@@ -6460,6 +6492,7 @@ function ingestActiveSymbols(list) {
   updateCatTabs();
   renderMarketList(currentCategory, document.getElementById('mktSearch').value);
   scheduleTickerUpdate();
+  verifyRestoredMarket();
 }
 function updateCatTabs() {
   document.querySelectorAll('.cat-btn').forEach(b => {
@@ -6468,12 +6501,12 @@ function updateCatTabs() {
   });
 }
 
-function releaseListSub(sym) { const id = listSubs[sym]; if (id && id !== true) send({ forget: id }); delete listSubs[sym]; }
+// The visible list + ticker tape only DECLARE which prices they want; TickMgr is the one owner of every `ticks` stream
+// (one stream per symbol, ids tracked, forget/subscribe ordering, AlreadySubscribed recovery). De-duplicated BEFORE the
+// cap so duplicate tape symbols can no longer push the last list entries (Bear/Bull Market) in and out of the 36 slots.
 function syncListSubs() {
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
-  const want = new Set(listVisible.concat(TAPE_SYMS).filter(s => s !== selectedMarket.symbol).slice(0, 36));
-  Object.keys(listSubs).forEach(s => { if (!want.has(s)) releaseListSub(s); });
-  want.forEach(s => { if (!(s in listSubs)) { listSubs[s] = true; send({ ticks: s, subscribe: 1 }); } });
+  const want = Array.from(new Set(listVisible.concat(TAPE_SYMS).filter(s => s !== selectedMarket.symbol))).slice(0, 36);
+  TickMgr.setList(want);
 }
 function updateMarketListPrices() {
   document.querySelectorAll('#mktList .mkt-item').forEach(it => {
@@ -6515,34 +6548,62 @@ function renderMarketList(cat, filter = '') {
   el.innerHTML = html; el.scrollTop = keepScroll;
   { const a = el.querySelector('.mkt-item.active'); if (a) { const r = a.getBoundingClientRect(), lr = el.getBoundingClientRect(); if (r.top < lr.top || r.bottom > lr.bottom) el.scrollTop += r.top - lr.top - 4; } }
   el.querySelectorAll('.mkt-item').forEach(item => {
-    item.addEventListener('click', () => {
-      selectedMarket = { symbol: item.dataset.symbol, name: item.dataset.name, type: item.dataset.type };
-      priceHistory = []; ohlcBars = []; ohlcCurrent = null; signalHistory = []; llReset(item.dataset.symbol);
-      chartOhlcBars = []; chartOhlcCurrent = null;
-      candle1mData = []; currentCandle1m = null; autoTradeCooldown = false;
-      autoTradeArmed = false; autoArmedDir = null; autoArmedSignal = null;
-      lastSignal = null; lastAnalysisTime = 0; // clear stale signal from the previous market
-      atrHistory = []; // different market = different volatility character, don't mix baselines
-      currentDecayEpisode = null; decayEpisodeHistory = []; // decay behavior is market-specific too
-      _candle1mDims = null; // panel content reset — re-measure on next draw
-      updateAutoTraderUI(); forgetAllProposals(); hideEntryBanner();
-      lastEntryAnnounceDir = null; lastEntryAnnounceTime = 0;
-      releaseListSub(item.dataset.symbol);            // never double-subscribe the market we are about to stream
-      subscribeToMarket(item.dataset.symbol);
-      renderMarketList(currentCategory, document.getElementById('mktSearch').value);
-      document.getElementById('livePriceTag').textContent = '—';
-      const fsPriceEl0 = document.getElementById('fsLivePrice'); if (fsPriceEl0) fsPriceEl0.textContent = '—';
-      if (isFullscreenChart) syncFullscreenInfo();
-      if (activeRTab === 'ai') renderRightPanel(); // immediately clear the stale AI panel display
-      if (tradeType === 'hl') {
-        // A barrier the trader set by hand is never touched by a market switch — only the market's precision is adopted.
-        adaptBarriersToMarket(item.dataset.symbol);
-        requestContractsFor(item.dataset.symbol); updateBarrierUI();
-      }
-    });
+    item.addEventListener('click', () => selectMarket({ symbol: item.dataset.symbol, name: item.dataset.name, type: item.dataset.type }));
   });
   listVisible = list.map(m => m.symbol);
   syncListSubs();
+}
+
+// Every market change (list click, auto-trader resume, fallback) lands here: one code path, so a market can never be
+// half-switched. Stream hand-over is TickMgr's job — it forgets the previous stream and opens the new one in the right
+// order — and re-selecting the market that is already open force-resyncs its stream (manual "refresh this feed").
+function selectMarket(m) {
+  if (!m || !m.symbol) return;
+  const same = !!selectedMarket && selectedMarket.symbol === m.symbol;
+  selectedMarket = { symbol: m.symbol, name: m.name, type: m.type };
+  restoredFromSaved = false; restoredUnverified = false;          // a deliberate choice replaces whatever was restored
+  saveLastMarket();                                               // remembered across refresh / close / reopen
+  priceHistory = []; ohlcBars = []; ohlcCurrent = null; signalHistory = []; llReset(m.symbol);
+  chartOhlcBars = []; chartOhlcCurrent = null;
+  candle1mData = []; currentCandle1m = null; autoTradeCooldown = false;
+  autoTradeArmed = false; autoArmedDir = null; autoArmedSignal = null;
+  lastSignal = null; lastAnalysisTime = 0; // clear stale signal from the previous market
+  atrHistory = []; // different market = different volatility character, don't mix baselines
+  currentDecayEpisode = null; decayEpisodeHistory = []; // decay behavior is market-specific too
+  _candle1mDims = null; // panel content reset — re-measure on next draw
+  updateAutoTraderUI(); forgetAllProposals(); hideEntryBanner();
+  lastEntryAnnounceDir = null; lastEntryAnnounceTime = 0;
+  subscribeToMarket(m.symbol, false, same);
+  renderMarketList(currentCategory, document.getElementById('mktSearch').value);
+  document.getElementById('livePriceTag').textContent = '—';
+  const fsPriceEl0 = document.getElementById('fsLivePrice'); if (fsPriceEl0) fsPriceEl0.textContent = '—';
+  if (isFullscreenChart) syncFullscreenInfo();
+  if (activeRTab === 'ai') renderRightPanel(); // immediately clear the stale AI panel display
+  if (tradeType === 'hl') {
+    // A barrier the trader set by hand is never touched by a market switch — only the market's precision is adopted.
+    adaptBarriersToMarket(m.symbol);
+    requestContractsFor(m.symbol); updateBarrierUI();
+  }
+}
+// A saved market that the server rejects / the live catalog no longer lists must never leave the app on a dead feed.
+function fallbackToDefaultMarket(why) {
+  const old = selectedMarket ? selectedMarket.name : '';
+  const d = marketByCat(DEFAULT_MARKET.symbol) || { symbol: DEFAULT_MARKET.symbol, name: DEFAULT_MARKET.name, cat: DEFAULT_MARKET.type };
+  currentCategory = d.cat || 'synthetic'; updateCatTabs();
+  selectMarket({ symbol: d.symbol, name: d.name, type: d.cat || d.type });
+  showToast('Saved market “' + old + '” ' + why + ' — switched to ' + d.name, 'info');
+}
+function verifyRestoredMarket() {                                  // called when the live active_symbols catalog arrives
+  if (!restoredUnverified) return;
+  restoredUnverified = false;
+  const m = marketByCat(selectedMarket.symbol);
+  if (!m) { fallbackToDefaultMarket('is no longer available'); return; }
+  selectedMarket.name = m.name; selectedMarket.type = m.cat; saveLastMarket();
+}
+function onFocusFeedFailed(sym, code, text) {                      // TickMgr: the selected market's tick subscription was refused
+  if (!selectedMarket || selectedMarket.symbol !== sym) return;
+  if (restoredFromSaved && /symbol/i.test(code + ' ' + text)) { fallbackToDefaultMarket('is not available'); return; }
+  toastOnce('feed:' + sym, 'No live feed for ' + selectedMarket.name + ' — ' + text, 'warn', 15000);
 }
 
 
@@ -6737,6 +6798,9 @@ const Conn = (function () {
     if (!st.drainTimer) st.drainTimer = BG.interval(drain, 250);
     return obj.req_id;
   }
+  function unqueue(key) {                                  // cancel a request that is still waiting for rate-limit room; true if it was
+    const n = st.queue.length; st.queue = st.queue.filter(q => q.key !== key); return st.queue.length < n;
+  }
   function drain() {
     const now = Date.now();
     for (let i = 0; i < st.queue.length; i++) {
@@ -6768,6 +6832,7 @@ const Conn = (function () {
   function activate(sock, mode) {
     const old = st.sock;
     st.sock = sock; st.mode = mode; ws = sock;
+    try { TickMgr.reset(); } catch (e) {}                      // the server knows none of the old streams
     sock.onmessage = ev => {
       if (st.sock !== sock) return;
       st.lastRx = Date.now();
@@ -6872,7 +6937,7 @@ const Conn = (function () {
     st.lastAuthWarn = Date.now(); forceReconnect('auth: ' + text);
   }
   return {
-    send, sendBuy, openGuest, adopt, stop, probe, syncTime, onTime, noteRateLimit, authProblem,
+    send, sendBuy, unqueue, openGuest, adopt, stop, probe, syncTime, onTime, noteRateLimit, authProblem,
     reconnect: forceReconnect, paint,
     mode: () => st.mode, state: () => st.state, rtt: () => st.rtt,
     serverNow: () => Date.now() + st.offsetMs,
@@ -6881,6 +6946,144 @@ const Conn = (function () {
   };
 })();
 function send(obj, opt) { return Conn.send(obj, opt); }
+
+// ═══════════════════════════════════════════════════════════
+// TICK STREAM MANAGER — the ONE owner of every `ticks` subscription on the socket
+// Why the chart used to freeze after a market switch (Bear Market most visibly):
+//  • Deriv allows one tick stream per symbol per connection. The selected market and the market list / ticker tape
+//    both streamed the same symbols, so a switch could ask for a stream that already existed (or whose `forget` was
+//    still in flight) → `AlreadySubscribed`, which nothing handled → no live ticks for the chart.
+//  • a stream's id is only learnt from its first tick, so switching before it arrived leaked the stream (never forgotten);
+//  • `forget` is exempt from the request queue while `ticks` is not, so a re-subscribe could overtake its own forget;
+//  • the connection watchdog counts ANY inbound message, so a dead selected-market stream was never noticed.
+// What this does instead: one record per symbol {id, drop, forgetting}; a symbol is re-subscribed only after the
+// server ACKed its forget; a stream that has no id yet is forgotten the moment its first tick reveals the id; ticks of
+// forgotten streams are discarded; AlreadySubscribed rebuilds the streams from scratch; and the selected market alone
+// is watched for silence and re-synced. All of it is idempotent: reconcile() just makes reality match what is wanted.
+// ═══════════════════════════════════════════════════════════
+const TickMgr = (function () {
+  const subs = {};                        // symbol → { id|null, drop, forgetting, since, fAt, dup }
+  const dead = new Set();                 // ids we forgot — a late tick carrying one is never used
+  const failedUntil = {};                 // symbol → wall-clock ms before which we do not retry a refused subscribe
+  let focusSym = null, listWant = new Set();
+  let recovering = false, lastRecover = 0;
+  let lastSel = Date.now(), lastHealAt = 0, nudges = 0;
+  let rcT = null, recT = null;
+
+  const wanted = s => s === focusSym || listWant.has(s);
+  function markDead(id) { dead.add(id); if (dead.size > 400) dead.delete(dead.values().next().value); }
+  function forgetNow(sym) {
+    const s = subs[sym]; if (!s || !s.id || s.forgetting) return;
+    s.forgetting = true; s.fAt = Date.now(); markDead(s.id);
+    send({ forget: s.id });
+  }
+  function reconcile() {
+    if (recovering || !focusSym || !Conn.isOpen()) return;
+    const now = Date.now();
+    Object.keys(subs).forEach(sym => {                                   // 1 · release what nobody wants any more
+      const s = subs[sym]; if (s.forgetting) return;
+      if (wanted(sym)) {
+        s.drop = false;                                                  //     (wanted again before its first tick → keep it)
+        if (sym === focusSym && !s.id && !s.prio && Conn.unqueue('sub:' + sym)) delete subs[sym];   // selected market's subscribe is stuck in the rate-limit queue → re-send it now, with priority
+      }
+      else if (s.id) forgetNow(sym);
+      else if (Conn.unqueue('sub:' + sym)) delete subs[sym];             //     never left the queue → simply cancel it
+      else s.drop = true;                                                //     already sent, id unknown yet → forgotten the moment it is
+    });
+    const order = [focusSym]; listWant.forEach(x => { if (x !== focusSym) order.push(x); });
+    order.forEach(sym => {                                               // 2 · open what is missing — selected market first
+      if (subs[sym]) return;                                             //     (a stream being forgotten re-opens after its ACK)
+      if ((failedUntil[sym] || 0) > now) return;
+      const prio = sym === focusSym;
+      subs[sym] = { id: null, drop: false, forgetting: false, since: now, fAt: 0, dup: 0, prio };
+      send({ ticks: sym, subscribe: 1 }, prio ? { priority: true, key: 'sub:' + sym } : { key: 'sub:' + sym });
+    });
+  }
+  function reconcileSoon(ms) {                                           // coalesces bursts (rapid switching = one pass)
+    if (rcT != null) return;
+    rcT = BG.timeout(() => { rcT = null; reconcile(); }, ms == null ? 30 : ms);
+  }
+  function setList(arr) { listWant = new Set(arr); reconcileSoon(); }
+  function focus(sym, force) {
+    const changed = sym !== focusSym;
+    focusSym = sym; lastSel = Date.now(); lastHealAt = 0; nudges = 0; delete failedUntil[sym];
+    if (force && !changed) { const s = subs[sym]; if (s && s.id && !s.forgetting) forgetNow(sym); }   // manual refresh of a live feed
+    reconcileSoon(0);
+  }
+  // returns false when the tick must be discarded (forgotten / foreign stream)
+  function onTick(t) {
+    const sym = t.symbol, id = t.id;
+    if (id) {
+      if (dead.has(id) || recovering) return false;
+      const s = subs[sym];
+      if (!s) {
+        if (!wanted(sym)) { markDead(id); send({ forget: id }); return false; }
+        subs[sym] = { id, drop: false, forgetting: false, since: Date.now(), fAt: 0, dup: 0 };        // a stream we did not record → adopt it
+      } else if (s.forgetting) {
+        if (s.id !== id) { markDead(id); send({ forget: id }); }
+        return false;
+      } else if (!s.id) {
+        s.id = id;
+        if (s.drop || !wanted(sym)) { forgetNow(sym); return false; }
+      } else if (s.id !== id) { markDead(id); send({ forget: id }); return false; }                    // never two streams for one symbol
+    }
+    if (sym === focusSym) { lastSel = Date.now(); nudges = 0; }
+    return true;
+  }
+  function onForget(msg) {                                               // ACK (or "already gone") for a forget we sent
+    const id = msg && msg.echo_req && msg.echo_req.forget; if (!id) return;
+    Object.keys(subs).forEach(sym => { const s = subs[sym]; if (s.id === id && s.forgetting) { delete subs[sym]; reconcileSoon(0); } });
+  }
+  // The server holds a stream whose id we never learnt: forget every tick stream, then rebuild exactly what is wanted.
+  function recover() {
+    const now = Date.now(); if (now - lastRecover < 4000) return; lastRecover = now;
+    Object.keys(subs).forEach(k => { if (subs[k].id) markDead(subs[k].id); delete subs[k]; });
+    recovering = true;
+    send({ forget_all: 'ticks' });
+    BG.clear(recT); recT = BG.timeout(finishRecover, 1500);
+  }
+  function finishRecover() { BG.clear(recT); recT = null; if (!recovering) return; recovering = false; Object.keys(subs).forEach(k => delete subs[k]); reconcileSoon(0); }
+  function onForgetAll(msg) { if (recovering && msg && msg.echo_req && String(msg.echo_req.forget_all) === 'ticks') finishRecover(); }
+  function onError(msg) {                                                // called for EVERY error frame, before the generic handler
+    const er = msg.error || {}, eq = msg.echo_req || {};
+    if (eq.forget !== undefined) { onForget(msg); return; }
+    if (eq.forget_all !== undefined) { onForgetAll(msg); return; }
+    if (eq.ticks === undefined || !eq.subscribe) return;
+    const sym = String(eq.ticks), code = String(er.code || ''), text = String(er.message || code), s = subs[sym];
+    if (/AlreadySubscribed/i.test(code)) {
+      if (s && (s.forgetting || s.id)) return;                           // our forget is in flight / we already hold it
+      if (s && ++s.dup < 2) return;                                      // the earlier stream's first tick is on its way
+      recover(); return;
+    }
+    if (s && !s.forgetting) delete subs[sym];
+    const rate = /rate.?limit/i.test(code) || /rate limit|too many request/i.test(text), wait = rate ? 6000 : 30000;
+    failedUntil[sym] = Date.now() + wait; BG.timeout(reconcile, wait + 50);
+    if (!rate && sym === focusSym) { try { onFocusFeedFailed(sym, code, text); } catch (e) { console.warn('[ticks]', e); } }
+  }
+  // 1 Hz: expire a forget whose ACK never came, and re-sync the SELECTED market if it has gone silent.
+  function watch() {
+    const now = Date.now();
+    Object.keys(subs).forEach(sym => { const s = subs[sym]; if (s.forgetting && now - s.fAt > 2500) { delete subs[sym]; reconcileSoon(0); } });
+    if (!focusSym || recovering || !Conn.isOpen()) return;
+    const info = symInfo[focusSym]; if (info && info.open === false) return;                 // a closed market is silent by nature
+    const base = SYNTH_RE.test(focusSym) ? 12000 : 30000;                                    // slow real-world feeds get more patience
+    if (now - Math.max(lastSel, lastHealAt) < (nudges === 0 ? base : 30000)) return;
+    nudges++; lastHealAt = now;
+    console.info('[ticks] no ticks for ' + focusSym + ' — re-syncing its stream');
+    const s = subs[focusSym];
+    if (s && s.id && !s.forgetting) forgetNow(focusSym);
+    else if (s && !s.id && !s.forgetting) delete subs[focusSym];
+    reconcileSoon(0);
+  }
+  function reset() {                                                     // new socket / new session: the server knows nothing
+    Object.keys(subs).forEach(k => delete subs[k]); dead.clear(); Object.keys(failedUntil).forEach(k => delete failedUntil[k]);
+    recovering = false; BG.clear(recT); recT = null; BG.clear(rcT); rcT = null;
+    lastSel = Date.now(); lastHealAt = 0; nudges = 0;
+  }
+  BG.interval(watch, 1000);
+  return { focus, setList, onTick, onError, onForget, onForgetAll, reset,
+    debug: () => ({ focus: focusSym, recovering, subs: JSON.parse(JSON.stringify(subs)), list: Array.from(listWant), dead: dead.size, nudges }) };
+})();
 function connectWS() { throw new Error('connectWS() was replaced by Conn — see the connection manager'); }
 
 // Full auth flow: PAT → REST accounts (+ speculative OTP) → WebSocket swap
@@ -6964,10 +7167,9 @@ function resetSessionData() {
   try { hideEntryBanner(); lastEntryAnnounceDir = null; lastEntryAnnounceTime = 0; } catch (e) {}
 }
 function restoreSession(isReconnect) {
-  currentTickSubscriptionId = null;
+  TickMgr.reset();
   liveProposalSubId = liveProposalSubIdCall = liveProposalSubIdPut = liveProposalSubIdRfPut = null;
   latestProposal = { rf: {}, rfPut: {}, call: {}, put: {} };
-  Object.keys(listSubs).forEach(k => delete listSubs[k]);
   if (!window.__appInited) { initApp(); }
   else { subscribeToMarket(selectedMarket.symbol, !!isReconnect); }
   subscribeTickerTapeBackground();
@@ -7079,10 +7281,12 @@ function onApiError(msg) {
   if (/authoriz|invalid.?token|session|expired/i.test(code + ' ' + text) && Conn.mode() === 'auth') Conn.authProblem(text);
 }
 function handleMessage(msg) {
-  if (msg.error) { onApiError(msg); return; }
+  if (msg.error) { TickMgr.onError(msg); onApiError(msg); return; }
   switch (msg.msg_type) {
     case 'balance':    balance = msg.balance.balance; currency = msg.balance.currency; updateBalanceUI(); break;
     case 'tick':       handleTick(msg.tick); break;
+    case 'forget':     TickMgr.onForget(msg); break;
+    case 'forget_all': TickMgr.onForgetAll(msg); break;
     case 'buy':        handleBuyResponse(msg); break;
     case 'proposal_open_contract': handleContractUpdate(msg.proposal_open_contract); break;
     case 'contracts_for': handleContractsFor(msg.contracts_for, msg.echo_req && msg.echo_req.contracts_for); break;
@@ -7668,12 +7872,11 @@ const EdgeUI = (function () {
 // ═══════════════════════════════════════════════════════════
 // TICKS
 // ═══════════════════════════════════════════════════════════
-function subscribeToMarket(sym, keep) {
-  if (currentTickSubscriptionId) { send({forget:currentTickSubscriptionId}); currentTickSubscriptionId=null; }
+function subscribeToMarket(sym, keep, force) {
   if (!keep) { priceHistory=[]; ohlcBars=[]; ohlcCurrent=null; candle1mData=[]; currentCandle1m=null;
   chartOhlcBars=[]; chartOhlcCurrent=null; }
   lastTickReceivedAt = Date.now(); // fresh grace period — avoids a false "stale" right after switching
-  send({ticks:sym,subscribe:1});
+  TickMgr.focus(sym, !!force);     // exactly one stream for this market; the previous market's stream is handed over in order
   requestHistoricalData(sym);
 }
 
@@ -7684,11 +7887,22 @@ function subscribeToMarket(sym, keep) {
 // minutes until enough live ticks arrived. Backfilling here fixes that: one
 // request for recent 1-minute candles (feeds indicators + the visual candle
 // panel) and one for recent raw ticks (feeds the live price line chart).
+// Each switch needs ~7 history requests; clicking through markets quickly used to flood the 185/min request pacing, so the
+// market that finally stayed on screen waited in the queue behind history for markets already left (a frozen-looking chart).
+// Now the fetch is debounced (only the market that settles is fetched) and the on-screen market's history is sent with
+// priority; Lloyds' multi-timeframe history is non-urgent and follows shortly after. Stale replies are still rejected by the
+// symbol check + CH.gen, and `key` lets a newer queued request replace an older one.
+let _histT = null, _llHistT = null;
 function requestHistoricalData(sym) {
-  send({ ticks_history: sym, style: 'candles', granularity: 60, count: 500, end: 'latest', adjust_start_time: 1 });
-  send({ ticks_history: sym, style: 'ticks', count: 200, end: 'latest', adjust_start_time: 1 });
-  requestChartHistoricalData(sym);
-  llRequestHistory(sym); // Lloyds AI: 5m/15m/1h candles
+  BG.clear(_histT); BG.clear(_llHistT);
+  _histT = BG.timeout(() => {
+    _histT = null;
+    if (!selectedMarket || selectedMarket.symbol !== sym) return;
+    send({ ticks_history: sym, style: 'candles', granularity: 60, count: 500, end: 'latest', adjust_start_time: 1 }, { key: 'h:c60', priority: true });
+    send({ ticks_history: sym, style: 'ticks', count: 200, end: 'latest', adjust_start_time: 1 }, { key: 'h:t200', priority: true });
+    requestChartHistoricalData(sym);
+    _llHistT = BG.timeout(() => { _llHistT = null; if (selectedMarket && selectedMarket.symbol === sym) llRequestHistory(sym); }, 1200); // Lloyds AI: 5m/15m/1h candles
+  }, 200);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -7728,8 +7942,9 @@ function chartParseTicks(h) {
 }
 function chartHistSend(sym, end, page) {
   const base = { ticks_history: sym, end, count: CHART_PAGE, adjust_start_time: 1, passthrough: { purpose: 'chart', gen: CH.gen, page } };
-  if (chartGranularitySec === 0) send(Object.assign(base, { style: 'ticks' }));
-  else send(Object.assign(base, { style: 'candles', granularity: chartGranularitySec }));
+  const opt = page === 0 ? { key: 'h:chart:0', priority: true } : { key: 'h:chart:older' };
+  if (chartGranularitySec === 0) send(Object.assign(base, { style: 'ticks' }), opt);
+  else send(Object.assign(base, { style: 'candles', granularity: chartGranularitySec }), opt);
 }
 // (Re)start the chart's history for the selected market + timeframe. Existing bars (reconnect) stay on screen and are
 // merged with the fresh window, which also heals any gap the outage left — with real Deriv data only.
@@ -7850,12 +8065,12 @@ function handleHistoricalTicks(msg) {
 
 function handleTick(tick) {
   if (!tick||!tick.symbol) return;
+  if (!isFinite(parseFloat(tick.quote))) return;     // a malformed quote must never reach the price maps or the chart
+  if (!TickMgr.onTick(tick)) return;                 // ticks of a forgotten / foreign stream are discarded here
   lastTickReceivedAt = Date.now();
-  if (tick.id&&tick.symbol===selectedMarket.symbol) currentTickSubscriptionId=tick.id;
   const prev=mktPrices[tick.symbol]?mktPrices[tick.symbol].price:parseFloat(tick.quote);
   mktPrices[tick.symbol]={price:parseFloat(tick.quote),prev};
   if(mktBase[tick.symbol]==null)mktBase[tick.symbol]=parseFloat(tick.quote);
-  if(tick.id&&listSubs[tick.symbol]===true)listSubs[tick.symbol]=tick.id;
   // Ticker tape shows multiple markets at once, so it must refresh on EVERY tick from
   // any subscribed symbol — not just the selected one — or background markets visibly
   // freeze between the selected market's own ticks. This is cheap (string join, no
@@ -7875,11 +8090,13 @@ function handleTick(tick) {
   if (fsPriceEl) fsPriceEl.textContent=price.toFixed(getDecimalPlaces(selectedMarket.symbol));
 
   // build OHLC bars for indicators (fixed 1-minute, feeds the AI engine — untouched by timeframe selection)
-  buildOHLC(price, epoch);
-  llOnTick(price, epoch); // Lloyds AI: multi-TF aggregation, sample resolution, live invalidation
+  // Each stage is fault-isolated: an exception in the AI / Lloyds code can no longer skip the chart update while the
+  // price tag keeps moving (which looked exactly like a frozen chart).
+  try { buildOHLC(price, epoch); } catch (e) { console.warn('[tick] ohlc', e); }
+  try { llOnTick(price, epoch); } catch (e) { console.warn('[tick] lloyds', e); } // Lloyds AI: multi-TF aggregation, sample resolution, live invalidation
 
   // build OHLC bars for the MAIN chart at whatever timeframe is currently selected
-  chartOnTick(price, epoch);
+  try { chartOnTick(price, epoch); } catch (e) { console.warn('[tick] chart', e); }
 
   // build 1-minute candles for visual panel
   const minuteEpoch = Math.floor(epoch/60)*60;
@@ -11364,7 +11581,7 @@ function subscribeTickerTapeBackground() {
 function initApp() {
   window.__appInited=true; // [GUEST]
   initCharts();
-  renderMarketList('synthetic');
+  renderMarketList(currentCategory); updateCatTabs();   // opens on the restored market's category
   renderRightPanel();
   updateTradeButtons();
   updatePayoutPreview();
@@ -11663,7 +11880,7 @@ function llIngestHistory(msg){
   if(Object.keys(LL.tf).length>=3) llBacktestSoon();
 }
 function llRequestHistory(sym){
-  [300,900,3600].forEach(g=>send({ticks_history:sym,style:'candles',granularity:g,count:500,end:'latest',adjust_start_time:1,passthrough:{purpose:'lloyds'}}));
+  [300,900,3600].forEach(g=>send({ticks_history:sym,style:'candles',granularity:g,count:500,end:'latest',adjust_start_time:1,passthrough:{purpose:'lloyds'}},{key:'h:ll:'+g}));
 }
 function llAggregate(price,epoch){
   [300,900,3600].forEach(g=>{ const s=LL.tf[g]; if(!s) return; const e=Math.floor(epoch/g)*g;
